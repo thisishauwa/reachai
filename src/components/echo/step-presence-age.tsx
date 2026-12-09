@@ -1,223 +1,75 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
-import {
-  IDSR_AGE_BANDS,
-  PRESENCE_OPTIONS,
-  isMinorAgeBand,
-  type PatientPresence,
-} from "@/lib/reference/request-options";
+import { cn } from "@/lib/utils";
+import { IDSR_AGE_BANDS, PRESENCE_OPTIONS, isMinorAgeBand, type PatientPresence } from "@/lib/reference/request-options";
+import type { PatientRelationship } from "@/components/echo/step-details-consent";
+import type { DemographicsData } from "@/components/echo/step-demographics";
 
+type PregnancyChoice = Exclude<DemographicsData["pregnancyStatus"], null>;
 export interface PresenceAgeData {
+  relationship: PatientRelationship;
   presence: PatientPresence;
   ageBand: string;
+  sex: "male" | "female";
+  pregnancyStatus: DemographicsData["pregnancyStatus"];
   isMinor: boolean;
 }
 
 interface StepPresenceAgeProps {
   initialPresence?: PatientPresence | "";
   initialAgeBand?: string;
+  initialRelationship?: PatientRelationship | null;
+  initialSex?: "male" | "female" | null;
+  initialPregnancyStatus?: DemographicsData["pregnancyStatus"];
   onContinue: (data: PresenceAgeData) => void;
   onPrevious?: () => void;
 }
 
-/**
- * Step 2 of 6 — "Is the patient here now?" + age band (spec v0.3 Step 2 /
- * walkthrough v0.4 screen 4). Two taps, before any health question. Nothing is
- * saved yet — these answers only decide how the look-check is worded and who
- * may give consent later (AC4).
- */
-export function StepPresenceAge({
-  initialPresence = "",
-  initialAgeBand = "",
-  onContinue,
-  onPrevious,
-}: StepPresenceAgeProps) {
-  const [presence, setPresence] = useState<PatientPresence | "">(initialPresence);
-  const [ageBand, setAgeBand] = useState<string>(initialAgeBand);
-  const [touched, setTouched] = useState(false);
-
-  const presenceInvalid = touched && !presence;
-  const ageBandInvalid = touched && !ageBand;
-  const canContinue = Boolean(presence) && Boolean(ageBand);
-
-  const handleContinue = () => {
-    setTouched(true);
-    if (!canContinue) return;
-    onContinue({
-      presence: presence as PatientPresence,
-      ageBand,
-      isMinor: isMinorAgeBand(ageBand),
-    });
-  };
-
-  return (
-    <div className="w-full flex flex-col gap-6 pb-28">
-      <div className="relative w-full">
-        <div className="absolute inset-x-4 -bottom-3 h-12 bg-[#f2f3f5] rounded-[20px] -z-10" />
-
-        <div className="bg-[#f9f9f9] rounded-[20px] p-6 sm:p-10 flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[#0590f9] text-xs font-semibold uppercase tracking-wider">
-              Step 2 of 6
-            </span>
-            <h2 className="text-xl sm:text-2xl font-normal text-[#001f3e] leading-snug">
-              <span className="font-medium">Who is the medicine for?</span>
-            </h2>
-            <p className="text-sm sm:text-base text-[#6e8298]">
-              Two taps, before any health question.
-            </p>
-          </div>
-
-          {/* Presence */}
-          <div
-            className={cn(
-              "bg-white rounded-[16px] p-5 sm:p-6 border flex flex-col gap-3.5 transition-colors",
-              presenceInvalid ? "border-[#e05338]" : "border-[#e4e8ec]"
-            )}
-          >
-            <div className="flex flex-col gap-0.5">
-              <label className="text-sm sm:text-base font-medium text-[#242b33] flex items-center gap-1">
-                Is the patient here now? <span className="text-[#e05338]">*</span>
-              </label>
-              <p className="text-xs sm:text-sm text-[#6e8298]">Shin majiyyacin yana nan yanzu?</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5" role="radiogroup" aria-label="Is the patient here now?">
-              {PRESENCE_OPTIONS.map((opt) => {
-                const sel = presence === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={sel}
-                    id={`presence-option-${opt.value}`}
-                    onClick={() => setPresence(opt.value)}
-                    className={cn(
-                      "w-full min-h-11 rounded-[14px] px-4 py-3.5 text-left text-sm sm:text-base font-medium",
-                      "flex items-center justify-between gap-3 transition-all cursor-pointer border",
-                      sel
-                        ? "border-[#0073f3] bg-[#f0f7ff] text-[#0073f3] shadow-sm ring-1 ring-[#0073f3]"
-                        : "border-[#e4e8ec] bg-white text-[#242b33] hover:bg-[#fafafa]"
-                    )}
-                  >
-                    <div className="flex flex-col min-w-0">
-                      <span className={cn("leading-snug truncate", sel ? "font-semibold" : "font-normal")}>
-                        {opt.label_en}
-                      </span>
-                      <span className="text-xs text-[#6e8298] font-normal leading-tight mt-0.5">
-                        {opt.label_ha}
-                      </span>
-                    </div>
-                    <div
-                      className={cn(
-                        "size-5 rounded-full flex items-center justify-center shrink-0 transition-colors border",
-                        sel ? "bg-[#0073f3] border-[#0073f3] text-white" : "border-[#c7d2de] bg-white"
-                      )}
-                    >
-                      {sel && <Check className="size-3 stroke-3" />}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            {presenceInvalid && (
-              <p className="text-xs font-medium text-[#e05338]">
-                Please select whether the patient is here now.
-              </p>
-            )}
-          </div>
-
-          {/* Age band */}
-          <div
-            className={cn(
-              "bg-white rounded-[16px] p-5 sm:p-6 border flex flex-col gap-3.5 transition-colors",
-              ageBandInvalid ? "border-[#e05338]" : "border-[#e4e8ec]"
-            )}
-          >
-            <div className="flex flex-col gap-0.5">
-              <label className="text-sm sm:text-base font-medium text-[#242b33] flex items-center gap-1">
-                How old is the patient? <span className="text-[#e05338]">*</span>
-              </label>
-              <p className="text-xs sm:text-sm text-[#6e8298]">Shekarun majiyyacin</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5" role="radiogroup" aria-label="How old is the patient?">
-              {IDSR_AGE_BANDS.map((band) => {
-                const sel = ageBand === band.value;
-                return (
-                  <button
-                    key={band.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={sel}
-                    id={`age-band-option-${band.value}`}
-                    onClick={() => setAgeBand(band.value)}
-                    className={cn(
-                      "w-full min-h-11 rounded-[14px] px-4 py-3.5 text-left text-sm sm:text-base font-medium",
-                      "flex items-center justify-between gap-3 transition-all cursor-pointer border",
-                      sel
-                        ? "border-[#0073f3] bg-[#f0f7ff] text-[#0073f3] shadow-sm ring-1 ring-[#0073f3]"
-                        : "border-[#e4e8ec] bg-white text-[#242b33] hover:bg-[#fafafa]"
-                    )}
-                  >
-                    <div className="flex flex-col min-w-0">
-                      <span className={cn("leading-snug truncate", sel ? "font-semibold" : "font-normal")}>
-                        {band.label_en}
-                      </span>
-                      <span className="text-xs text-[#6e8298] font-normal leading-tight mt-0.5">
-                        {band.label_ha}
-                      </span>
-                    </div>
-                    <div
-                      className={cn(
-                        "size-5 rounded-full flex items-center justify-center shrink-0 transition-colors border",
-                        sel ? "bg-[#0073f3] border-[#0073f3] text-white" : "border-[#c7d2de] bg-white"
-                      )}
-                    >
-                      {sel && <Check className="size-3 stroke-3" />}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            {ageBandInvalid && (
-              <p className="text-xs font-medium text-[#e05338]">
-                Please select an age band.
-              </p>
-            )}
-          </div>
-
-          <div className="bg-white rounded-[12px] border border-[#e4e8ec] px-4 py-3 text-xs sm:text-sm text-[#6e8298]">
-            Nothing is saved yet. These two answers decide how the next screen is worded and who may give consent.
-          </div>
-        </div>
-      </div>
-
-      <div className="encounter-action-bar">
-          {onPrevious ? (
-            <button
-              type="button"
-              onClick={onPrevious}
-              className="rounded-[12px] border border-[#e4e8ec] bg-white hover:bg-[#fafafa] text-[#495766] px-5 py-3.5 text-sm sm:text-base font-medium transition-colors cursor-pointer"
-            >
-              Previous
-            </button>
-          ) : <span />}
-          <button
-            type="button"
-            id="presence-age-continue-btn"
-            onClick={handleContinue}
-            aria-disabled={!canContinue}
-            className={cn(
-              "rounded-[12px] bg-[#0073f3] hover:bg-[#0060cb] text-white px-8 py-3.5 text-sm sm:text-base font-medium transition-colors cursor-pointer shadow-sm",
-              !canContinue && "opacity-50"
-            )}
-          >
-            Continue
-          </button>
-      </div>
+function Choices<T extends string>({ label, ha, options, value, onChange, error }: {
+  label: string; ha: string; options: { value: T; label: string; ha: string }[];
+  value: T | ""; onChange: (value: T) => void; error?: string;
+}) {
+  return <section className={cn("rounded-[16px] border bg-white p-4 sm:p-6", error ? "border-[#e05338]" : "border-[#e4e8ec]")}>
+    <h3 className="font-medium text-[#242b33]">{label} <span className="text-[#d44424]">*</span></h3>
+    <p className="mb-3 text-xs text-[#6e8298]">{ha}</p>
+    <div role="radiogroup" aria-label={label} className={cn("grid gap-2", options.length === 2 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2")}>
+      {options.map(option => <button key={option.value} type="button" role="radio" aria-checked={value === option.value} onClick={() => onChange(option.value)} className={cn("flex min-h-12 items-center justify-between gap-2 rounded-[12px] border px-3 py-3 text-left text-sm", value === option.value ? "border-[#0073f3] bg-[#f0f7ff] text-[#005bbf] ring-1 ring-[#0073f3]" : "border-[#dfe5eb] text-[#242b33]")}>
+        <span>{option.label}<span className="block text-xs font-normal text-[#6e8298]">{option.ha}</span></span>{value === option.value && <Check className="size-4 shrink-0" />}
+      </button>)}
     </div>
-  );
+    {error && <p role="alert" className="mt-2 text-xs font-medium text-[#d44424]">{error}</p>}
+  </section>;
+}
+
+export function StepPresenceAge({ initialPresence = "", initialAgeBand = "", initialRelationship = null, initialSex = null, initialPregnancyStatus = null, onContinue, onPrevious }: StepPresenceAgeProps) {
+  const [who, setWho] = useState<"myself" | "someone_else" | "">(initialRelationship === "myself" ? "myself" : initialRelationship ? "someone_else" : "");
+  const [person, setPerson] = useState<"my_child" | "someone_else" | "">(initialRelationship && initialRelationship !== "myself" ? initialRelationship : "");
+  const [presence, setPresence] = useState<PatientPresence | "">(initialPresence);
+  const [sex, setSex] = useState<"male" | "female" | "">(initialSex ?? "");
+  const [ageBand, setAgeBand] = useState(initialAgeBand);
+  const [pregnancy, setPregnancy] = useState<PregnancyChoice | "">(initialPregnancyStatus ?? "");
+  const [touched, setTouched] = useState(false);
+  const showPregnancy = sex === "female" && ageBand === "18_to_49";
+  const canContinue = Boolean(who && (who === "myself" || (person && presence)) && sex && ageBand && (!showPregnancy || pregnancy));
+  const error = (missing: boolean) => touched && missing ? "Required — choose an answer." : undefined;
+
+  return <div className="w-full pb-28">
+    <div className="flex flex-col gap-4 rounded-[20px] bg-[#f9f9f9] p-5 sm:p-10">
+      <div><p className="text-xs font-semibold uppercase tracking-wider text-[#0590f9]">Step 2 of 6</p><h2 className="mt-1 text-xl font-semibold text-[#001f3e] sm:text-2xl">Who is this medicine for?</h2><p className="text-xs text-[#6e8298]">Wannan maganin na wa ne?</p></div>
+      <Choices label="Who is this medicine for?" ha="Wannan maganin na wa ne?" options={[{ value: "myself", label: "Myself", ha: "Ni kaina" }, { value: "someone_else", label: "Someone else", ha: "Wani mutum" }]} value={who} onChange={value => { setWho(value); if (value === "myself") { setPerson(""); setPresence("with_me"); } else if (who !== value) setPresence(""); }} error={error(!who)} />
+      {who === "someone_else" && <>
+        <Choices label="Who is this person?" ha="Wane ne wannan mutumin?" options={[{ value: "my_child", label: "My child", ha: "Yaro na" }, { value: "someone_else", label: "An adult", ha: "Babba" }]} value={person} onChange={setPerson} error={error(!person)} />
+        <Choices label="Is the patient here now?" ha="Shin majiyyacin yana nan yanzu?" options={PRESENCE_OPTIONS.map(o => ({ value: o.value, label: o.label_en, ha: o.label_ha }))} value={presence} onChange={setPresence} error={error(!presence)} />
+      </>}
+      <Choices label="Sex" ha="Jinsi" options={[{ value: "male", label: "Male", ha: "Namiji" }, { value: "female", label: "Female", ha: "Mace" }]} value={sex} onChange={value => { setSex(value); if (value !== "female") setPregnancy(""); }} error={error(!sex)} />
+      <Choices label="How old is the patient?" ha="Shekarun majiyyacin" options={IDSR_AGE_BANDS.map(b => ({ value: b.value, label: b.label_en, ha: b.label_ha }))} value={ageBand} onChange={setAgeBand} error={error(!ageBand)} />
+      {showPregnancy && <Choices label="Pregnant?" ha="Tana da ciki?" options={[{ value: "pregnant", label: "Yes", ha: "I" }, { value: "not_pregnant", label: "No", ha: "A'a" }, { value: "not_sure", label: "Don't know", ha: "Ban sani ba" }]} value={pregnancy} onChange={setPregnancy} error={error(!pregnancy)} />}
+    </div>
+    <div className="encounter-action-bar">
+      {onPrevious ? <button type="button" onClick={onPrevious} className="min-h-12 rounded-[12px] border border-[#e4e8ec] bg-white px-5">Previous</button> : <span />}
+      <button type="button" aria-disabled={!canContinue} onClick={() => { setTouched(true); if (!canContinue || !who || !sex || !ageBand) return; onContinue({ relationship: who === "myself" ? "myself" : person as PatientRelationship, presence: who === "myself" ? "with_me" : presence as PatientPresence, ageBand, sex, pregnancyStatus: showPregnancy ? pregnancy as PregnancyChoice : null, isMinor: isMinorAgeBand(ageBand) }); }} className={cn("min-h-12 rounded-[12px] bg-[#0073f3] px-7 font-medium text-white", !canContinue && "opacity-50")}>Continue to look-check</button>
+    </div>
+  </div>;
 }

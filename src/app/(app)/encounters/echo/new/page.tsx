@@ -60,18 +60,17 @@ import {
   requestLogPayload,
 } from "@/lib/logic/written-journey-flow";
 
-// Flow order per spec v0.3 / walkthrough v0.4 (AIR-794):
-// request → presence + age → look-check
-//   ├── (danger sign) → refer-now + classifying questions → details + consent → triage
-//   └── (no danger sign) → details + consent → complaint area → A-F set → triage/result
+// Flow order from the 7 Dec clinical review:
+// request → relationship + presence + demographics → look-check
+//   ├── (danger sign) → refer-now + classifying questions → consent → triage
+//   └── (no danger sign) → consent → complaint area → A-F set → triage/result
 // L8 is the exception: E25-E27 can open the matching A-C set after consent while
 // the severity remains Acute.
 //
-// Request logging and presence/age are surveillance-only and never route
-// anything — the look-check decision (syndrome step) is unaffected by them.
-// Consent and demographics stay AFTER the look-check: nothing is saved until
-// then, matching "consent attaches to saving the record, not to looking at
-// the patient" in spec v0.3.
+// Request logging and demographics are captured before look-check. Presence
+// selects the present or caregiver question wording, not a severity outcome.
+// Demographics are saved before the look-check so refer-now records remain useful
+// for surveillance even when the vendor stops before consent.
 type EchoStep =
   | "request"
   | "presence_age"
@@ -97,10 +96,11 @@ interface EchoEncounterState {
   signatureText?: string;
   /** Step 1 — surveillance-only, never routes anything downstream */
   requestType: string | null;
-  /** Step 2 — presence + age band */
+  /** Step 2 — relationship, presence and demographics */
   presence: PatientPresence | null;
   ageBand: string;
   sex: "female" | "male" | "other_not_stated";
+  pregnancyStatus: "pregnant" | "not_pregnant" | "not_sure" | null;
   isMinor: boolean;
   /** Selected danger sign codes */
   dangerSignCodes: string[];
@@ -148,6 +148,7 @@ const INITIAL_STATE: EchoEncounterState = {
   presence: null,
   ageBand: "",
   sex: "other_not_stated",
+  pregnancyStatus: null,
   isMinor: false,
   dangerSignCodes: [],
   primaryDangerSignCode: null,
@@ -251,19 +252,101 @@ export default function NewEchoEncounterPage() {
     }));
   }
 
-  // ── Step 2: Presence + age complete ─────────────────────────────────────
-  function handlePresenceAgeComplete(data: PresenceAgeData) {
+  // ── Step 2: save surveillance demographics before the look-check ─────────
+  async function handlePresenceAgeComplete(data: PresenceAgeData) {
+    const encounterId = state.encounterId ?? crypto.randomUUID();
+    if (!state.encounterId) {
+      const encounterPayload = {
+        id: encounterId,
+        organization_id: activeFacility.organizationId,
+        facility_id: activeFacility.facilityId,
+        clinician_id: userId,
+        patient_id: null,
+        encounter_code: encounterCode,
+        session_code: sessionCode,
+        workflow_mode: "echo" as const,
+        privacy_mode: state.privacyMode,
+        status: "in_progress" as const,
+      };
+      const demoPayload = {
+        encounter_id: encounterId,
+        full_name: null,
+        phone_e164: null,
+        patient_code: null,
+        age_band: data.ageBand,
+        sex: data.sex,
+        sex_other: false,
+        pregnancy_status: data.pregnancyStatus,
+        occupation_type: "other",
+        insurance_status: "no_insurance",
+        education_level: "none_primary",
+      };
+      try {
+        const supabase = createClient();
+        await supabase.from("encounters").upsert(encounterPayload, { onConflict: "id" });
+        await supabase.from("encounter_demographics").upsert(demoPayload as never, { onConflict: "encounter_id" });
+        await syncController.enqueue("encounter", encounterId, "insert", encounterPayload);
+        await syncController.enqueue("encounter_demographics", encounterId, "insert", demoPayload);
+        if (state.requestType) {
+          const note = {
+            ...requestLogPayload(encounterId, state.requestType, userId),
+            physical_examination: `Screening context: relationship ${data.relationship}; patient ${data.presence}; sex ${data.sex}; age ${data.ageBand}; pregnancy ${data.pregnancyStatus ?? "not applicable"}`,
+          };
+          await supabase.from("clinical_notes").upsert(note, { onConflict: "encounter_id" });
+          await syncController.enqueue("clinical_notes", encounterId, "insert", note);
+        }
+        setHasEncounterToday();
+      } catch (error) {
+        console.warn("Early demographic save note:", error);
+      }
+    } else {
+      try {
+        const supabase = createClient();
+        const demographicChanges = { age_band: data.ageBand, sex: data.sex, pregnancy_status: data.pregnancyStatus };
+        await supabase.from("encounter_demographics").update(demographicChanges).eq("encounter_id", encounterId);
+        await syncController.enqueue("encounter_demographics", encounterId, "update", { encounter_id: encounterId, ...demographicChanges });
+        const note = {
+          ...requestLogPayload(encounterId, state.requestType ?? "", userId),
+          physical_examination: `Screening context: relationship ${data.relationship}; patient ${data.presence}; sex ${data.sex}; age ${data.ageBand}; pregnancy ${data.pregnancyStatus ?? "not applicable"}`,
+        };
+        await supabase.from("clinical_notes").upsert(note, { onConflict: "encounter_id" });
+        await syncController.enqueue("clinical_notes", encounterId, "update", note);
+      } catch (error) {
+        console.warn("Demographic update note:", error);
+      }
+    }
     setState((s) => ({
       ...s,
+      encounterId,
+      sessionCode: s.privacyMode === "anonymous" ? sessionCode : null,
+      patientRelationship: data.relationship,
       presence: data.presence,
       ageBand: data.ageBand,
+      sex: data.sex,
+      pregnancyStatus: data.pregnancyStatus,
       isMinor: data.isMinor,
+      caregiverReported: data.presence === "at_home",
+      answers: { ...s.answers, PATIENT_RELATIONSHIP: data.relationship, PREGNANCY_STATUS: data.pregnancyStatus, PATIENT_PRESENCE: data.presence },
       step: "syndrome",
     }));
   }
 
   // ── Step 3: visible look-check / caregiver questions ───────────────────
-  function handleLookCheckComplete(result: LookCheckResult) {
+  async function handleLookCheckComplete(result: LookCheckResult) {
+    if (result.primarySignCode && state.encounterId) {
+      const signNote = {
+        encounter_id: state.encounterId,
+        chief_complaint: state.requestType,
+        physical_examination: `Screening context: relationship ${state.patientRelationship}; patient ${state.presence}; sex ${state.sex}; age ${state.ageBand}; pregnancy ${state.pregnancyStatus ?? "not applicable"}. Look-check danger signs: ${result.selectedSignCodes.join(", ")}; primary: ${result.primarySignCode}; caregiver-reported: ${result.caregiverReported}`,
+        updated_by: userId,
+      };
+      try {
+        await createClient().from("clinical_notes").upsert(signNote, { onConflict: "encounter_id" });
+        await syncController.enqueue("clinical_notes", state.encounterId, "insert", signNote);
+      } catch (error) {
+        console.warn("Look-check sign save note:", error);
+      }
+    }
     if (!result.primarySignCode) {
       // A caregiver "Don't know" answer cannot end routine. Use the existing
       // OTHER_PRIORITY triage path after details are captured so the record is
@@ -299,7 +382,7 @@ export default function NewEchoEncounterPage() {
     }
   }
 
-  // ── Step 4: Details + consent complete ──────────────────────────────────
+  // ── Step 4: consent complete ────────────────────────────────────────────
   async function handleDemographicsComplete(data: DetailsConsentResult) {
     const documentedComplaintArea = documentedDangerSignComplaintArea(state.primaryDangerSignCode);
     const capturedComplaintArea = state.complaintArea ?? documentedComplaintArea;
@@ -309,11 +392,18 @@ export default function NewEchoEncounterPage() {
       complaintAreaCaptured: Boolean(capturedComplaintArea),
     });
 
-    // Returning from a later screen must update the in-memory details without
-    // creating a second encounter for the same walkthrough.
+    // The encounter and demographics were saved at Step 2. Attach consent to
+    // that record without creating a second encounter.
     if (state.encounterId) {
+      const consentId = state.consentId ?? crypto.randomUUID();
+      try {
+        await saveConsentRecord(state.encounterId, consentId, "anonymous_screening", "verbal_attestation", undefined, anonConsentText?.id);
+      } catch (error) {
+        console.warn("Consent save note:", error);
+      }
       setState((s) => ({
         ...s,
+        consentId,
         patientRelationship: data.relationship,
         sex: data.sex,
         locale: data.locale,
@@ -656,12 +746,15 @@ export default function NewEchoEncounterPage() {
         />
       )}
 
-      {/* Step 2: Presence + Age */}
+      {/* Step 2: relationship, presence and demographics */}
       {state.step === "presence_age" && (
         <StepPresenceAge
           initialPresence={state.presence ?? ""}
           initialAgeBand={state.ageBand}
-          onContinue={handlePresenceAgeComplete}
+          initialRelationship={state.patientRelationship}
+          initialSex={state.sex === "other_not_stated" ? null : state.sex}
+          initialPregnancyStatus={state.pregnancyStatus}
+          onContinue={(data) => void handlePresenceAgeComplete(data)}
           onPrevious={() => setState((s) => ({ ...s, step: "request" }))}
         />
       )}
@@ -700,18 +793,16 @@ export default function NewEchoEncounterPage() {
         />
       )}
 
-      {/* Step 4: Details + consent */}
+      {/* Step 4: consent only */}
       {state.step === "consent" && (
         <StepDetailsConsent
           presence={state.presence ?? "with_me"}
           ageBand={state.ageBand}
+          sex={state.sex === "other_not_stated" ? "male" : state.sex}
+          pregnancyStatus={state.pregnancyStatus}
+          relationship={state.patientRelationship ?? "myself"}
           isMinor={state.isMinor}
           caregiverReported={state.caregiverReported}
-          confirmedComplaint={
-            documentedDangerSignComplaintArea(state.primaryDangerSignCode) === "A"
-              ? { label: "Fever or hot body", labelHa: "Zazzabi ko jiki mai zafi" }
-              : undefined
-          }
           continueLabel={
             state.primaryDangerSignCode === "L8"
               ? "Continue to questions"
