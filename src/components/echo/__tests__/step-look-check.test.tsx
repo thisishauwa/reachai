@@ -33,6 +33,41 @@ describe("StepLookCheck", () => {
     expect(screen.queryByText(/Baby under 28 days: not feeding/)).not.toBeInTheDocument();
   });
 
+  it("separates present bleeding types and routes explained bleeding without an outbreak signal", () => {
+    const onContinue = vi.fn();
+    render(<StepLookCheck presence="with_me" ageBand="18_to_49" onContinue={onContinue} />);
+
+    expect(screen.getByRole("button", { name: /L3a.*Unexplained bleeding/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /L3b.*Explained bleeding/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /L3b.*Explained bleeding/i }));
+
+    expect(onContinue).toHaveBeenCalledWith(expect.objectContaining({
+      primarySignCode: "L3b",
+      syndromeId: "LOOK_CHECK_EXPLAINED_BLEEDING",
+    }));
+  });
+
+  it.each([
+    [/Is the patient conscious/i, /^No/, "L2"],
+    [/Is the patient convulsing/i, /^Yes/, "L1"],
+    [/Have you seen any unexplained bleeding/i, /^Yes/, "L3a"],
+  ])("routes an absent danger answer for %s straight to refer-now", (question, answer, code) => {
+    const onContinue = vi.fn();
+    render(<StepLookCheck presence="at_home" ageBand="18_to_49" onContinue={onContinue} />);
+    const group = screen.getByRole("group", { name: question });
+    fireEvent.click(within(group).getByRole("button", { name: answer }));
+    expect(onContinue).toHaveBeenCalledWith(expect.objectContaining({ primarySignCode: code, caregiverReported: true }));
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not refer for an absent conscious patient who is not convulsing", () => {
+    const onContinue = vi.fn();
+    render(<StepLookCheck presence="at_home" ageBand="18_to_49" onContinue={onContinue} />);
+    fireEvent.click(within(screen.getByRole("group", { name: /Is the patient conscious/i })).getByRole("button", { name: /^Yes/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: /Is the patient convulsing/i })).getByRole("button", { name: /^No/ }));
+    expect(onContinue).not.toHaveBeenCalled();
+  });
+
   it("routes an absent patient's L4 No answer to acute", () => {
     const onContinue = vi.fn();
     render(

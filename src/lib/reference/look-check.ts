@@ -4,14 +4,16 @@ export interface LookCheckSign {
   code: string;
   label_en: string;
   label_ha: string;
+  helper_en?: string;
   presentOnly?: boolean;
   newbornOnly?: boolean;
 }
 
 export const LOOK_CHECK_SIGNS: LookCheckSign[] = [
   { code: "L1", label_en: "Fitting now, or had a fit before coming", label_ha: "Yana farfadiya yanzu, ko ya yi farfadiya kafin zuwa" },
-  { code: "L2", label_en: "Confused, very sleepy, or hard to wake", label_ha: "Yana rikice, yana barci sosai, ko yana da wahalar farkawa" },
-  { code: "L3", label_en: "Bleeding from gums, nose, vomit, stool, urine, or unexplained bruising", label_ha: "Jini daga dasashi, hanci, amai, bayan gida ko fitsari, ko tabo ba tare da dalili ba" },
+  { code: "L2", label_en: "Not conscious or hard to wake", label_ha: "Ba ya cikin hayyacinsa ko yana da wahalar farkawa" },
+  { code: "L3a", label_en: "Unexplained bleeding from any part of the body", label_ha: "Zubar jini daga wani sashen jiki ba tare da sanin dalili ba", helper_en: "For example, blood in vomit or from the eyes, ears or mouth with no wound." },
+  { code: "L3b", label_en: "Explained bleeding", label_ha: "Zubar jini da aka san dalilinsa", helper_en: "For example, a cut, wound or known injury." },
   { code: "L4", label_en: "Cannot stand, cannot drink, or had to be carried", label_ha: "Ba zai iya tsayuwa ko sha ba, ko sai an dauko shi" },
   { code: "L5", label_en: "Yellow eyes or yellow skin", label_ha: "Idanu ko fata sun yi rawaya" },
   { code: "L6", label_en: "Breathing very fast, or chest pulling in", label_ha: "Numfashi yana da sauri sosai, ko kirji yana ja ciki" },
@@ -30,17 +32,24 @@ export interface CaregiverQuestion {
 
 export const CAREGIVER_QUESTIONS: CaregiverQuestion[] = [
   {
-    code: "L1_L2",
-    signCodes: ["L1", "L2"],
-    prompt_en: "Is the patient confused, very sleepy, or have they had a fit?",
-    prompt_ha: "Shin majiyyacin yana rikice, yana barci sosai, ko ya yi farfadiya?",
+    code: "L2_CONSCIOUS",
+    signCodes: ["L2"],
+    prompt_en: "Is the patient conscious?",
+    prompt_ha: "Shin majiyyacin yana cikin hayyacinsa?",
+    dangerAnswer: "no",
+  },
+  {
+    code: "L1_CONVULSING",
+    signCodes: ["L1"],
+    prompt_en: "Is the patient convulsing?",
+    prompt_ha: "Shin majiyyacin yana farfadiya?",
     dangerAnswer: "yes",
   },
   {
-    code: "L3",
-    signCodes: ["L3"],
-    prompt_en: "Have you seen any bleeding, or unexplained bruising?",
-    prompt_ha: "Kun ga wani zubar jini ko tabo da ba a san dalilinsa ba?",
+    code: "L3a",
+    signCodes: ["L3a"],
+    prompt_en: "Have you seen any unexplained bleeding from any part of the body?",
+    prompt_ha: "Kun ga zubar jini daga wani sashen jiki ba tare da sanin dalili ba?",
     dangerAnswer: "yes",
   },
   {
@@ -74,7 +83,7 @@ export const CAREGIVER_QUESTIONS: CaregiverQuestion[] = [
   },
 ];
 
-export const LOOK_CHECK_PRIORITY = ["L7", "L3", "L1", "L2", "L5", "L4", "L6", "L8"] as const;
+export const LOOK_CHECK_PRIORITY = ["L7", "L3a", "L1", "L2", "L5", "L4", "L6", "L3b", "L8"] as const;
 
 export function isNewbornAgeBand(ageBand: string): boolean {
   return ageBand === "under_28_days" || ageBand === "0_28_days";
@@ -119,7 +128,8 @@ export function syndromeForLookCheckSign(code: string): string {
   const variants: Record<string, string> = {
     L1: "LOOK_CHECK_FIT",
     L2: "LOOK_CHECK_CONFUSION",
-    L3: "LOOK_CHECK_BLEEDING",
+    L3a: "LOOK_CHECK_BLEEDING",
+    L3b: "LOOK_CHECK_EXPLAINED_BLEEDING",
     L4: "LOOK_CHECK_COLLAPSE",
     L5: "LOOK_CHECK_JAUNDICE",
     L6: "LOOK_CHECK_BREATHING",
@@ -146,10 +156,11 @@ export interface EmergencyQuestion {
   prompt_en: string;
   prompt_ha: string;
   allowUnknown?: boolean;
+  multiSelect?: { value: string; label_en: string; label_ha: string }[];
 }
 
 export interface EmergencyVariant {
-  id: "collapse" | "bleeding" | "jaundice" | "neurologic" | "breathing" | "newborn" | "unwell";
+  id: "collapse" | "bleeding" | "explained_bleeding" | "jaundice" | "neurologic" | "breathing" | "newborn" | "unwell";
   title: string;
   ipc: string;
   ipc_ha: string;
@@ -165,6 +176,8 @@ const EMERGENCY_PROMPTS_HA: Record<string, string> = {
   E6: "Majiyyacin ya sha maganin zazzabin cizon sauro amma bai samu sauki ba?",
   E7: "Akwai beraye a gida, ko majiyyacin ya kula da wani mai irin wannan rashin lafiyar?",
   E8: "Majiyyacin yana da ciwon makogwaro ko kumburin fuska?",
+  E8a: "[Hausa translation pending]",
+  E8b: "[Hausa translation pending]",
   E9: "Akwai zazzabi?",
   E10: "Majiyyacin zai iya lankwasa habarsa zuwa kirjinsa, ko wuyansa ya yi tauri ko yana ciwo?",
   E11: "Akwai tabo masu ruwan shunayya ko duhu da ba sa bacewa idan an matsa?",
@@ -194,7 +207,16 @@ const q = (code: string, prompt_en: string, allowUnknown = false): EmergencyQues
 });
 
 export function emergencyVariantForSign(code: string): EmergencyVariant {
-  if (code === "L3") {
+  if (code === "L3b") {
+    return {
+      id: "explained_bleeding",
+      title: "Explained bleeding",
+      ipc: "Put on gloves. Avoid direct contact with blood while arranging referral.",
+      ipc_ha: "Sanya safar hannu. Kada a taba jini kai tsaye yayin shirya turawa asibiti.",
+      questions: [],
+    };
+  }
+  if (code === "L3a" || code === "L3") {
     return {
       id: "bleeding",
       title: "Bleeding danger sign",
@@ -205,6 +227,12 @@ export function emergencyVariantForSign(code: string): EmergencyVariant {
         q("E6", "Has the patient taken malaria medicine without getting better?"),
         q("E7", "Are there rats in the house, or did the patient care for someone with a similar illness?"),
         q("E8", "Does the patient have a sore throat or facial swelling?"),
+        {
+          code: "E8a", prompt_en: "Where is the bleeding from? Select all that apply.",
+          prompt_ha: EMERGENCY_PROMPTS_HA.E8a,
+          multiSelect: ["eyes", "nose", "mouth", "vagina", "ears", "wound"].map((value) => ({ value, label_en: value[0].toUpperCase() + value.slice(1), label_ha: "[Hausa pending]" })),
+        },
+        q("E8b", "Have you had contact with someone with a similar illness?", true),
       ],
     };
   }
@@ -225,7 +253,7 @@ export function emergencyVariantForSign(code: string): EmergencyVariant {
   if (code === "L1" || code === "L2") {
     return {
       id: "neurologic",
-      title: code === "L1" ? "Fit or convulsion danger sign" : "Confusion or reduced consciousness",
+      title: code === "L1" ? "Fit or convulsion danger sign" : "Reduced consciousness",
       ipc: "Use standard precautions. Keep the area clear and do not put anything in the patient's mouth during a fit.",
       ipc_ha: "Bi ka'idojin kariya. Bude wurin, kuma kada a saka komai a bakin majiyyacin idan yana farfadiya.",
       questions: [

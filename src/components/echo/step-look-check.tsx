@@ -105,12 +105,12 @@ export function StepLookCheck({ presence, ageBand, onContinue, onPrevious }: Ste
             </h2>
             <p className="text-sm sm:text-base text-[#6e8298]">
               {isPresent
-                ? "Tick all that apply. Ask only about the fit. The patient is here, so the rest you can see."
+                ? "Tap any sign you see. Refer-now instructions appear immediately."
                 : "You cannot see the patient, so ask. Don't know is a real answer — do not guess."}
             </p>
             <p className="text-xs text-[#8a99a8]">
               {isPresent
-                ? "Dubi majiyyacin. Idan ka ga daya daga cikin wadannan, zabe shi."
+                ? "Idan ka ga wata alama, danna ta. Umarnin turawa asibiti nan take zai bayyana."
                 : "Majiyyacin ba ya nan. Yi tambayoyin, kuma kada ka yi zato idan ba a sani ba."}
             </p>
           </div>
@@ -136,6 +136,7 @@ export function StepLookCheck({ presence, ageBand, onContinue, onPrevious }: Ste
                     <span className="flex flex-col gap-0.5">
                       <span className="text-sm sm:text-base font-medium flex items-start gap-2"><span className="rounded-full bg-[#eef5fc] px-2 py-0.5 text-[10px] font-semibold text-[#4c6f91] shrink-0">{sign.code}</span><span>{sign.label_en}</span></span>
                       <span className="text-xs text-[#6e8298]">{sign.label_ha}</span>
+                      {sign.helper_en && <span className="text-xs text-[#6e8298]">{sign.helper_en} <span>[Hausa translation pending]</span></span>}
                     </span>
                     <span className={cn("size-6 rounded-[6px] border flex items-center justify-center shrink-0", selected ? "bg-[#0073f3] border-[#0073f3] text-white" : "border-[#b8c5d1]") }>
                       {selected && <Check className="size-4 stroke-[3]" />}

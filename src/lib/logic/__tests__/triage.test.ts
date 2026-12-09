@@ -89,6 +89,13 @@ describe("evaluateClinicalTriage", () => {
     expect(outcome.conditionCode).toBe("LASSA_VHF_EMERGENCY_PATTERN");
   });
 
+  it("keeps explained bleeding Acute without generating a haemorrhagic fever signal", () => {
+    const outcome = evaluateClinicalTriage("LOOK_CHECK_EXPLAINED_BLEEDING", { E5: "yes", E6: "yes", E7: "yes" });
+    expect(outcome.severity).toBe("emergency");
+    expect(outcome.referralRequired).toBe(true);
+    expect(outcome.conditionCode).toBe("EXPLAINED_BLEEDING_DANGER_SIGN");
+  });
+
   it("triggers emergency referral when AWD symptoms are yes and yes (dire dehydration)", () => {
     const outcome = evaluateClinicalTriage("ACUTE_WATERY_DIARRHOEA", {
       AWD_DEHYDRATION: "yes",

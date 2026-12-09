@@ -19,7 +19,7 @@ describe("StepEmergency", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Refer now");
     expect(screen.getByText("BK-TRN")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Call the clinic/i })).toHaveAttribute("href", "tel:+2348012345678");
-    const continueButton = screen.getByRole("button", { name: /Continue to details/i });
+    const continueButton = screen.getByRole("button", { name: /Continue to consent/i });
     expect(continueButton).toBeDisabled();
 
     const groups = screen.getAllByRole("group");
@@ -42,7 +42,7 @@ describe("StepEmergency", () => {
 
   it.each([
     ["L5", ["E1", "E2", "E3", "E4"], /yellow eyes start after the fever/i],
-    ["L3", ["E5", "E6", "E7", "E8"], /fever for 3 or more days/i],
+    ["L3a", ["E5", "E6", "E7", "E8", "E8a", "E8b"], /fever for 3 or more days/i],
     ["L1", ["E9", "E10", "E11", "E12"], /is there fever/i],
     ["L2", ["E9", "E10", "E11", "E12"], /is there fever/i],
     ["L4", ["E13", "E14", "E15", "E16"], /watery diarrhoea in the last 24 hours/i],
@@ -56,9 +56,31 @@ describe("StepEmergency", () => {
   });
 
   it("allows Don't know throughout the absent Journey 2 bleeding set", () => {
-    render(<StepEmergency primarySignCode="L3" caregiverReported referralCode="BK-TRN" destinationName="REACH Clinic, Gyadi-gyadi" onComplete={vi.fn()} />);
-    screen.getAllByRole("group").forEach((group) => {
+    render(<StepEmergency primarySignCode="L3a" caregiverReported referralCode="BK-TRN" destinationName="REACH Clinic, Gyadi-gyadi" onComplete={vi.fn()} />);
+    screen.getAllByRole("group").filter(group => within(group).queryByRole("button", { name: /^Don't know/ })).forEach((group) => {
       expect(within(group).getByRole("button", { name: /^Don't know/ })).toBeInTheDocument();
     });
+  });
+
+  it("records more than one bleeding site and contact while referral is already shown", () => {
+    const onComplete = vi.fn();
+    render(<StepEmergency primarySignCode="L3a" caregiverReported referralCode="BK-TRN" destinationName="REACH Clinic, Gyadi-gyadi" onComplete={onComplete} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Refer now");
+    const site = screen.getByRole("group", { name: /Where is the bleeding from/i });
+    fireEvent.click(within(site).getByRole("button", { name: /^Eyes/ }));
+    fireEvent.click(within(site).getByRole("button", { name: /^Mouth/ }));
+    expect(within(site).getByRole("button", { name: /^Eyes/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(site).getByRole("button", { name: /^Mouth/ })).toHaveAttribute("aria-pressed", "true");
+    screen.getAllByRole("group").filter(group => within(group).queryByRole("button", { name: /^NoA'a$/ })).forEach(group => fireEvent.click(within(group).getByRole("button", { name: /^NoA'a$/ })));
+    fireEvent.click(screen.getByRole("button", { name: /Continue to consent/i }));
+    expect(onComplete).toHaveBeenCalledWith("look_check_bleeding", expect.objectContaining({ E8a: ["eyes", "mouth"], E8b: "no" }));
+  });
+
+  it("shows explained bleeding with gloves and no classifying set", () => {
+    render(<StepEmergency primarySignCode="L3b" caregiverReported={false} referralCode="BK-TRN" destinationName="REACH Clinic, Gyadi-gyadi" onComplete={vi.fn()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Refer now");
+    expect(screen.getByText(/Put on gloves/)).toBeInTheDocument();
+    expect(screen.queryByText("E5")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continue to consent/i })).toBeEnabled();
   });
 });

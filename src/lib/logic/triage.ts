@@ -476,6 +476,10 @@ export function evaluateClinicalTriage(
           : "Signs consistent with yellow fever"
         : "Jaundice danger sign requiring immediate assessment";
       ipcGuidanceEn = "Wear gloves now. Do not give an injection. Do not touch blood or vomit with bare hands.";
+    } else if (code.includes("EXPLAINED_BLEEDING")) {
+      conditionCode = "EXPLAINED_BLEEDING_DANGER_SIGN";
+      conditionLabelEn = "Explained bleeding — immediate assessment needed";
+      ipcGuidanceEn = "Put on gloves and avoid direct contact with blood.";
     } else if (code.includes("BLEEDING")) {
       const lassaPattern = answerEquals(answers, "E5", "yes") && ["E6", "E7", "E8"].some((key) => answerEquals(answers, key, "yes"));
       conditionCode = lassaPattern ? "LASSA_VHF_EMERGENCY_PATTERN" : "BLEEDING_UNCLASSIFIED";

@@ -23,9 +23,12 @@ const UNKNOWN_OPTION: { value: LookCheckAnswer; label: string; ha: string } = { 
 
 export function StepEmergency({ primarySignCode, caregiverReported, referralCode, destinationName, destinationPhone, onComplete, onPrevious }: StepEmergencyProps) {
   const variant = useMemo(() => emergencyVariantForSign(primarySignCode), [primarySignCode]);
-  const [answers, setAnswers] = useState<Record<string, LookCheckAnswer>>({});
+  const [answers, setAnswers] = useState<Record<string, LookCheckAnswer | string[]>>({});
   const hasStarted = Object.keys(answers).length > 0;
-  const allAnswered = variant.questions.every((question) => answers[question.code]);
+  const allAnswered = variant.questions.every((question) => {
+    const answer = answers[question.code];
+    return Array.isArray(answer) ? answer.length > 0 : Boolean(answer);
+  });
 
   const handleContinue = () => {
     if (!allAnswered) return;
@@ -78,14 +81,15 @@ export function StepEmergency({ primarySignCode, caregiverReported, referralCode
         )}
       </section>
 
-      <section className="rounded-[20px] bg-[#f9f9f9] p-5 sm:p-8 flex flex-col gap-5">
+      {variant.questions.length > 0 && <section className="rounded-[20px] bg-[#f9f9f9] p-5 sm:p-8 flex flex-col gap-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#0590f9]">While transport is arranged</p>
           <h3 className="text-lg sm:text-xl font-semibold text-[#001f3e] mt-1">{variant.title}: classifying questions</h3>
           <p className="text-sm text-[#6e8298] mt-1">These questions support the referral. The referral has already been made and these answers do not diagnose the patient.</p>
         </div>
         {variant.questions.map((question) => {
-          const missing = hasStarted && !answers[question.code];
+          const selectedSites = Array.isArray(answers[question.code]) ? answers[question.code] as string[] : [];
+          const missing = hasStarted && (question.multiSelect ? selectedSites.length === 0 : !answers[question.code]);
           const options = caregiverReported || question.allowUnknown ? [...YES_NO_OPTIONS, UNKNOWN_OPTION] : YES_NO_OPTIONS;
           return (
             <fieldset key={question.code} className={cn("rounded-[16px] bg-white border p-4 sm:p-5 flex flex-col gap-3", missing ? "border-[#d44424]" : "border-[#e4e8ec]") }>
@@ -95,7 +99,14 @@ export function StepEmergency({ primarySignCode, caregiverReported, referralCode
                 <p className="text-sm sm:text-base font-medium text-[#242b33]">{question.prompt_en}</p>
               </div>
               <p className="text-xs text-[#6e8298]">{question.prompt_ha}</p>
-              <div className={cn("grid gap-2", options.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
+              {question.multiSelect ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {question.multiSelect.map((site) => <button key={site.value} type="button" aria-pressed={selectedSites.includes(site.value)} onClick={() => setAnswers(current => {
+                  const selected = Array.isArray(current[question.code]) ? current[question.code] as string[] : [];
+                  return { ...current, [question.code]: selected.includes(site.value) ? selected.filter(value => value !== site.value) : [...selected, site.value] };
+                })} className={cn("min-h-11 rounded-[12px] border px-3 py-2 text-left text-sm", selectedSites.includes(site.value) ? "border-[#0073f3] bg-[#f0f7ff] text-[#005bbf]" : "border-[#d8e0e7] bg-white")}>
+                  {site.label_en}<span className="block text-xs text-[#6e8298]">{site.label_ha}</span>
+                </button>)}
+              </div> : <div className={cn("grid gap-2", options.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
                 {options.map((option) => {
                   const selected = answers[question.code] === option.value;
                   return (
@@ -104,17 +115,17 @@ export function StepEmergency({ primarySignCode, caregiverReported, referralCode
                     </button>
                   );
                 })}
-              </div>
+              </div>}
               {missing && <p className="text-xs font-medium text-[#d44424]">Answer this question to continue.</p>}
             </fieldset>
           );
         })}
-      </section>
+      </section>}
 
       <div className="encounter-action-bar">
         {onPrevious ? <button type="button" onClick={onPrevious} className="min-h-11 rounded-[12px] border border-[#e4e8ec] bg-white px-5 text-sm font-medium">Previous</button> : <span />}
         <button type="button" onClick={handleContinue} disabled={!allAnswered} className="min-h-11 rounded-[12px] bg-[#0073f3] px-6 sm:px-8 text-sm sm:text-base font-medium text-white shadow-sm disabled:opacity-50">
-          Continue to details &amp; consent
+          Continue to consent
         </button>
       </div>
     </div>
