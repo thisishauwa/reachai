@@ -51,8 +51,11 @@ export function StepPresenceAge({ initialPresence = "", initialAgeBand = "", ini
   const [ageBand, setAgeBand] = useState(initialAgeBand);
   const [pregnancy, setPregnancy] = useState<PregnancyChoice | "">(initialPregnancyStatus ?? "");
   const [touched, setTouched] = useState(false);
-  const showPregnancy = sex === "female" && ageBand === "18_to_49";
-  const canContinue = Boolean(who && (who === "myself" || (person && presence)) && sex && ageBand && (!showPregnancy || pregnancy));
+  const adultSelected = who === "someone_else" && person === "someone_else";
+  const ageOptions = adultSelected ? IDSR_AGE_BANDS.filter(band => !band.isMinor) : IDSR_AGE_BANDS;
+  const ageBandAllowed = ageOptions.some(band => band.value === ageBand);
+  const showPregnancy = sex === "female" && ageBandAllowed && ageBand === "18_to_49";
+  const canContinue = Boolean(who && (who === "myself" || (person && presence)) && sex && ageBandAllowed && (!showPregnancy || pregnancy));
   const error = (missing: boolean) => touched && missing ? "Required — choose an answer." : undefined;
 
   return <div className="w-full pb-28">
@@ -60,16 +63,16 @@ export function StepPresenceAge({ initialPresence = "", initialAgeBand = "", ini
       <div><p className="text-xs font-semibold uppercase tracking-wider text-[#0590f9]">Step 2 of 6</p><h2 className="mt-1 text-xl font-semibold text-[#001f3e] sm:text-2xl">Who is this medicine for?</h2><p className="text-xs text-[#6e8298]">Wannan maganin na wa ne?</p></div>
       <Choices label="Who is this medicine for?" ha="Wannan maganin na wa ne?" options={[{ value: "myself", label: "Myself", ha: "Ni kaina" }, { value: "someone_else", label: "Someone else", ha: "Wani mutum" }]} value={who} onChange={value => { setWho(value); if (value === "myself") { setPerson(""); setPresence("with_me"); } else if (who !== value) setPresence(""); }} error={error(!who)} />
       {who === "someone_else" && <>
-        <Choices label="Who is this person?" ha="Wane ne wannan mutumin?" options={[{ value: "my_child", label: "My child", ha: "Yaro na" }, { value: "someone_else", label: "An adult", ha: "Babba" }]} value={person} onChange={setPerson} error={error(!person)} />
+        <Choices label="Who is this person?" ha="Wane ne wannan mutumin?" options={[{ value: "my_child", label: "My child", ha: "Yaro na" }, { value: "someone_else", label: "An adult", ha: "Babba" }]} value={person} onChange={value => { setPerson(value); if (value === "someone_else" && isMinorAgeBand(ageBand)) { setAgeBand(""); setPregnancy(""); } }} error={error(!person)} />
         <Choices label="Is the patient here now?" ha="Shin majiyyacin yana nan yanzu?" options={PRESENCE_OPTIONS.map(o => ({ value: o.value, label: o.label_en, ha: o.label_ha }))} value={presence} onChange={setPresence} error={error(!presence)} />
       </>}
       <Choices label="Sex" ha="Jinsi" options={[{ value: "male", label: "Male", ha: "Namiji" }, { value: "female", label: "Female", ha: "Mace" }]} value={sex} onChange={value => { setSex(value); if (value !== "female") setPregnancy(""); }} error={error(!sex)} />
-      <Choices label="How old is the patient?" ha="Shekarun majiyyacin" options={IDSR_AGE_BANDS.map(b => ({ value: b.value, label: b.label_en, ha: b.label_ha }))} value={ageBand} onChange={setAgeBand} error={error(!ageBand)} />
+      <Choices label="How old is the patient?" ha="Shekarun majiyyacin" options={ageOptions.map(b => ({ value: b.value, label: b.label_en, ha: b.label_ha }))} value={ageBandAllowed ? ageBand : ""} onChange={setAgeBand} error={error(!ageBandAllowed)} />
       {showPregnancy && <Choices label="Pregnant?" ha="Tana da ciki?" options={[{ value: "pregnant", label: "Yes", ha: "I" }, { value: "not_pregnant", label: "No", ha: "A'a" }, { value: "not_sure", label: "Don't know", ha: "Ban sani ba" }]} value={pregnancy} onChange={setPregnancy} error={error(!pregnancy)} />}
     </div>
     <div className="encounter-action-bar">
       {onPrevious ? <button type="button" onClick={onPrevious} className="min-h-12 rounded-[12px] border border-[#e4e8ec] bg-white px-5">Previous</button> : <span />}
-      <button type="button" aria-disabled={!canContinue} onClick={() => { setTouched(true); if (!canContinue || !who || !sex || !ageBand) return; onContinue({ relationship: who === "myself" ? "myself" : person as PatientRelationship, presence: who === "myself" ? "with_me" : presence as PatientPresence, ageBand, sex, pregnancyStatus: showPregnancy ? pregnancy as PregnancyChoice : null, isMinor: isMinorAgeBand(ageBand) }); }} className={cn("min-h-12 rounded-[12px] bg-[#0073f3] px-7 font-medium text-white", !canContinue && "opacity-50")}>Continue to look-check</button>
+      <button type="button" aria-disabled={!canContinue} onClick={() => { setTouched(true); if (!canContinue || !who || !sex || !ageBandAllowed) return; onContinue({ relationship: who === "myself" ? "myself" : person as PatientRelationship, presence: who === "myself" ? "with_me" : presence as PatientPresence, ageBand, sex, pregnancyStatus: showPregnancy ? pregnancy as PregnancyChoice : null, isMinor: isMinorAgeBand(ageBand) }); }} className={cn("min-h-12 rounded-[12px] bg-[#0073f3] px-7 font-medium text-white", !canContinue && "opacity-50")}>Continue to look-check</button>
     </div>
   </div>;
 }
