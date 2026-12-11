@@ -397,6 +397,16 @@ export function evaluateComplaintTriage(
     });
   }
 
+  if (matches.length === 0 && answerEquals(answers, "OTHER_MAIN_PROBLEM", "injury_or_wound")) {
+    return {
+      ...complaintRoutineOutcome(area),
+      conditionCode: "WOUND_ROUTINE",
+      conditionLabelEn: "Signs consistent with a wound",
+      conditionLabelHa: "[Hausa translation pending]",
+      guidanceEn: "A wound was reported. Explain when to come back or go to a clinic if it gets worse or does not heal.",
+      guidanceHa: "[Hausa translation pending]",
+    };
+  }
   if (matches.length === 0) return complaintRoutineOutcome(area);
 
   const pregnant = answers.PREGNANCY_STATUS === "pregnant";

@@ -11,6 +11,16 @@ export interface CareGuidance {
   surveillanceNotice?: string;
 }
 
+export const WOUND_TT_ADVICE = "Administer tetanus toxoid (TT) vaccine";
+export const WOUND_TT_ADVICE_ABSENT = "When the patient comes in, give a tetanus toxoid (TT) vaccine";
+export const WOUND_TT_ADVICE_HA = "[Hausa translation pending]";
+export const WOUND_RETURN_SIGN = "The wound gets worse or does not heal.";
+export const WOUND_RETURN_SIGN_HA = "[Hausa translation pending]";
+
+export function woundTtAdviceFor(caregiverReported: boolean): string {
+  return caregiverReported ? WOUND_TT_ADVICE_ABSENT : WOUND_TT_ADVICE;
+}
+
 /** Keeps the result language non-diagnostic while rendering multi-category matches separately. */
 export function resultCategoryLabels(conditionLabel: string): string[] {
   const labels = conditionLabel

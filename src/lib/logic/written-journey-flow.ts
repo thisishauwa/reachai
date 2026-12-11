@@ -37,12 +37,13 @@ export function referralStatusForOutcome(outcome: ReferralOutcomeChoice): Referr
   return outcome === "not_referred" ? "cancelled" : "created";
 }
 
-export function triageRulesetSnapshot(conditionCode: string): Record<string, unknown> {
+export function triageRulesetSnapshot(conditionCode: string, answers: Record<string, unknown> = {}): Record<string, unknown> {
   const categoryCodes = conditionCode.split("+").filter(Boolean);
   const needsImmediateNotification = categoryCodes.some((code) => code.includes("AFP"));
 
   return {
     matched_category_codes: categoryCodes,
+    ...(answers.OTHER_MAIN_PROBLEM === "injury_or_wound" ? { tt_advised: true } : {}),
     ...(needsImmediateNotification
       ? {
           surveillance_notification: {

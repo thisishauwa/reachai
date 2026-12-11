@@ -67,6 +67,28 @@ describe("reported clusters", () => {
   });
 });
 
+describe("wound result", () => {
+  it("returns Routine wound care without referral when F5 is injury or wound", () => {
+    const outcome = evaluateComplaintTriage({ COMPLAINT_AREA: "F", ANIMAL_BITE: "no", FEVER_PRESENT: "no", OTHER_MAIN_PROBLEM: "injury_or_wound" });
+    expect(outcome.severity).toBe("routine");
+    expect(outcome.referralRequired).toBe(false);
+    expect(outcome.conditionCode).toBe("WOUND_ROUTINE");
+    expect(outcome.conditionLabelEn).toBe("Signs consistent with a wound");
+  });
+
+  it("keeps a higher-tier animal-bite referral ahead of the wound category", () => {
+    const outcome = evaluateComplaintTriage({ COMPLAINT_AREA: "F", ANIMAL_BITE: "yes", FEVER_PRESENT: "no", OTHER_MAIN_PROBLEM: "injury_or_wound" });
+    expect(outcome.severity).toBe("urgent");
+    expect(outcome.referralRequired).toBe(true);
+    expect(outcome.conditionCode).toBe("RABIES_EXPOSURE_PATTERN");
+  });
+
+  it("leaves other F5 choices on their existing result path", () => {
+    const outcome = evaluateComplaintTriage({ COMPLAINT_AREA: "F", ANIMAL_BITE: "no", FEVER_PRESENT: "no", OTHER_MAIN_PROBLEM: "eye_or_ear_problem" });
+    expect(outcome.conditionCode).toBe("NO_CATEGORY_MATCH");
+  });
+});
+
 describe("evaluateClinicalTriage", () => {
   it("never downgrades an explicit Step 3 look-check danger sign", () => {
     const outcome = evaluateClinicalTriage("LOOK_CHECK_UNWELL", {

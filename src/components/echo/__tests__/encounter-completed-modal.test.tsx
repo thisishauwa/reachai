@@ -25,4 +25,12 @@ describe("EncounterCompletedModal", () => {
     expect(screen.getByText("Vendor disagreed with the recommendation")).toBeInTheDocument();
     expect(screen.getByText(/Counted for surveillance/)).toBeInTheDocument();
   });
+
+  it("shows the wound category and TT advice on Record saved", () => {
+    render(<EncounterCompletedModal isAnonymous category="wound" severity="routine" recommendation="Routine care — return if warning signs appear." referralOutcome="not_required" ttAdvised />);
+    expect(screen.getByRole("heading", { name: "Record saved" })).toBeInTheDocument();
+    expect(screen.getByText("wound")).toBeInTheDocument();
+    expect(screen.getByText("TT advised")).toBeInTheDocument();
+    expect(screen.getByText("No referral required")).toBeInTheDocument();
+  });
 });

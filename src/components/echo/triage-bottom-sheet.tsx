@@ -8,6 +8,9 @@ import {
   protectHeadingFor,
   resultCategoryLabels,
   ROUTINE_RETURN_SIGNS,
+  WOUND_RETURN_SIGN,
+  WOUND_RETURN_SIGN_HA,
+  WOUND_TT_ADVICE_HA,
 } from "@/lib/reference/referral-guidance";
 
 interface TriageBottomSheetProps {
@@ -17,12 +20,13 @@ interface TriageBottomSheetProps {
   guidanceText: string;
   ipcGuidance?: string | null;
   referralRequired: boolean;
+  ttAdvice?: string | null;
   onConfirmReferral: () => void;
   onClose?: () => void;
   onCompleteRoutine?: () => void;
 }
 
-export function TriageBottomSheet({ severity, conditionCode = "UNCLASSIFIED", conditionLabel, guidanceText, ipcGuidance, referralRequired, onConfirmReferral, onClose, onCompleteRoutine }: TriageBottomSheetProps) {
+export function TriageBottomSheet({ severity, conditionCode = "UNCLASSIFIED", conditionLabel, guidanceText, ipcGuidance, referralRequired, ttAdvice, onConfirmReferral, onClose, onCompleteRoutine }: TriageBottomSheetProps) {
   const isEmergency = severity === "emergency";
   const isUrgent = severity === "urgent";
   const guidance = careGuidanceFor(conditionCode, severity);
@@ -35,7 +39,7 @@ export function TriageBottomSheet({ severity, conditionCode = "UNCLASSIFIED", co
       <div className="w-full rounded-[24px] bg-white p-5 pb-28 sm:p-8 sm:pb-28 flex flex-col gap-6">
         <div className="rounded-[18px] bg-[#eef8f0] border border-[#cce8d2] p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-[#287a39]">Step 6 of 6</p>
-          <h2 className="text-xl sm:text-2xl font-semibold text-[#173d20] mt-1">Routine - no referral needed</h2>
+          <h2 className="text-xl sm:text-2xl font-semibold text-[#173d20] mt-1">{ttAdvice ? "Routine, no referral needed" : "Routine - no referral needed"}</h2>
           <p className="text-sm text-[#41694a] mt-2">No danger signs and no priority disease pattern matched.</p>
         </div>
         <section className="rounded-[18px] border border-[#e4e8ec] p-5">
@@ -45,15 +49,18 @@ export function TriageBottomSheet({ severity, conditionCode = "UNCLASSIFIED", co
           <p className="text-sm text-[#5f7081] mt-3 leading-relaxed">{guidanceText}</p>
         </section>
         <section className="rounded-[18px] border border-[#d9e8f7] bg-[#f6faff] p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#356b9e]">You may give</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#356b9e]">{ttAdvice ? "Do now" : "You may give"}</p>
           <ul className="mt-3 space-y-2 text-sm text-[#2f4f6d]">
-            <li className="flex gap-2"><CheckCircle2 className="size-4 mt-0.5 shrink-0" />Paracetamol for fever, using the correct dose for the age band.</li>
-            <li className="flex gap-2"><CheckCircle2 className="size-4 mt-0.5 shrink-0" />Advise fluids, normal feeding and rest.</li>
+            {ttAdvice ? <li className="flex gap-2"><CheckCircle2 className="size-4 mt-0.5 shrink-0" /><span>{ttAdvice}<span className="block text-xs">{WOUND_TT_ADVICE_HA}</span></span></li> : <>
+              <li className="flex gap-2"><CheckCircle2 className="size-4 mt-0.5 shrink-0" />Paracetamol for fever, using the correct dose for the age band.</li>
+              <li className="flex gap-2"><CheckCircle2 className="size-4 mt-0.5 shrink-0" />Advise fluids, normal feeding and rest.</li>
+            </>}
           </ul>
         </section>
         <section className="rounded-[18px] border border-[#f0d7b1] bg-[#fffaf1] p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#93641a]">Tell the patient to come back or go to a clinic if</p>
           <ul className="mt-3 space-y-2 text-sm text-[#674a1c]">
+            {ttAdvice && <li className="flex gap-2"><span aria-hidden>•</span><span>{WOUND_RETURN_SIGN}<span className="block text-xs">{WOUND_RETURN_SIGN_HA}</span></span></li>}
             {ROUTINE_RETURN_SIGNS.map((sign) => <li key={sign} className="flex gap-2"><span aria-hidden>•</span><span>{sign}</span></li>)}
           </ul>
         </section>
@@ -77,7 +84,7 @@ export function TriageBottomSheet({ severity, conditionCode = "UNCLASSIFIED", co
       <section className="rounded-[18px] border border-[#d9e8f7] bg-[#f6faff] p-5">
         <p className="text-xs font-semibold uppercase tracking-wider text-[#356b9e]">Do now</p>
         <div className="grid sm:grid-cols-2 gap-5 mt-4">
-          <div><h4 className="font-semibold text-[#244b70]">Before transport - you may give</h4><ul className="mt-2 space-y-2 text-sm text-[#365b7d]">{guidance.give.map((item) => <li key={item} className="flex gap-2"><span>•</span><span>{item}</span></li>)}</ul></div>
+          <div><h4 className="font-semibold text-[#244b70]">Before transport - you may give</h4><ul className="mt-2 space-y-2 text-sm text-[#365b7d]">{ttAdvice && <li className="flex gap-2"><span>•</span><span>{ttAdvice}<span className="block text-xs">{WOUND_TT_ADVICE_HA}</span></span></li>}{guidance.give.map((item) => <li key={item} className="flex gap-2"><span>•</span><span>{item}</span></li>)}</ul></div>
           <div><h4 className="font-semibold text-[#9b3c2a]">Do not give</h4><ul className="mt-2 space-y-2 text-sm text-[#7d4337]">{guidance.doNotGive.map((item) => <li key={item} className="flex gap-2"><span>•</span><span>{item}</span></li>)}</ul></div>
         </div>
       </section>

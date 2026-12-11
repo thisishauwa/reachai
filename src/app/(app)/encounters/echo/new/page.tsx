@@ -874,6 +874,7 @@ export default function NewEchoEncounterPage() {
             state.questionSetId || "00000000-0000-0000-0000-000000000000"
           }
           answers={state.answers}
+          caregiverReported={state.caregiverReported}
           onDone={(outcome) => {
             if (outcome.referralRequired) {
               // Only show referral when clinically indicated (AIR-826)
@@ -941,7 +942,7 @@ export default function NewEchoEncounterPage() {
               : "Anonymous patient"
           }
           isAnonymous={state.privacyMode === "anonymous"}
-          category={state.triageConditionLabel}
+          category={state.triageConditionCode === "WOUND_ROUTINE" ? "wound" : state.triageConditionLabel}
           severity={state.triageSeverity}
           recommendation={resultRecommendation(
             state.triageConditionCode ?? "UNCLASSIFIED",
@@ -951,6 +952,7 @@ export default function NewEchoEncounterPage() {
           referralOutcome={state.referralRequired ? state.referralOutcome : "not_required"}
           referralReason={state.referralOutcomeReason}
           referralDestination={state.referralDestinationName}
+          ttAdvised={state.answers.OTHER_MAIN_PROBLEM === "injury_or_wound"}
           onReturnHome={() => {
             toast.success("Encounter completed");
             router.push("/home");

@@ -8,6 +8,7 @@ import { TriageBottomSheet } from "@/components/echo/triage-bottom-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { evaluateMultiSyndromeTriage } from "@/lib/logic/triage";
 import { triageRulesetSnapshot } from "@/lib/logic/written-journey-flow";
+import { woundTtAdviceFor } from "@/lib/reference/referral-guidance";
 import type {
   TriageOutcomeRow,
   TriageSeverity,
@@ -25,6 +26,7 @@ export function StepTriage({
   generalSymptomCodes = [],
   questionSetId,
   answers = {},
+  caregiverReported = false,
   onDone,
 }: {
   encounterId: string;
@@ -33,6 +35,7 @@ export function StepTriage({
   generalSymptomCodes?: string[];
   questionSetId: string;
   answers?: Record<string, unknown>;
+  caregiverReported?: boolean;
   onDone: (outcome: {
     id: string;
     severity: TriageSeverity;
@@ -45,6 +48,7 @@ export function StepTriage({
 }) {
   // Derive primary syndromeId (first) for legacy DB lookups
   const syndromeId = syndromeIds[0] ?? "OTHER";
+  const ttAdvice = answers.OTHER_MAIN_PROBLEM === "injury_or_wound" ? woundTtAdviceFor(caregiverReported) : null;
   const [loading, setLoading] = useState(true);
   const [outcome, setOutcome] = useState<TriageOutcomeRow | null>(null);
 
@@ -147,7 +151,7 @@ export function StepTriage({
       }
 
       const outcomeId = rpcOutcomeId || crypto.randomUUID();
-      const rulesetSnapshot = triageRulesetSnapshot(clinical.conditionCode);
+      const rulesetSnapshot = triageRulesetSnapshot(clinical.conditionCode, answers);
       const resolvedOutcome: TriageOutcomeRow = {
         id: outcomeId,
         encounter_id: encounterId,
@@ -206,7 +210,7 @@ export function StepTriage({
         ipc_guidance_ha: clinical.ipcGuidanceHa,
         referral_required: clinical.referralRequired,
         evaluated_inputs: (answers || {}) as unknown as Json,
-        ruleset_snapshot: triageRulesetSnapshot(clinical.conditionCode) as Json,
+        ruleset_snapshot: triageRulesetSnapshot(clinical.conditionCode, answers) as Json,
         evaluated_at: new Date().toISOString(),
         acknowledged_at: clinical.severity === "emergency" ? new Date().toISOString() : null,
         acknowledged_by: null,
@@ -256,6 +260,7 @@ export function StepTriage({
         guidanceText={outcome.guidance_en || ""}
         ipcGuidance={outcome.ipc_guidance_en}
         referralRequired={outcome.referral_required}
+        ttAdvice={ttAdvice}
         onConfirmReferral={() => handleProceed(true)}
         onCompleteRoutine={() => handleProceed(false)}
       />

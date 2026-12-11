@@ -65,4 +65,15 @@ describe("written patient journey routing", () => {
       matched_category_codes: ["CHOLERA_PATTERN", "TYPHOID_PATTERN"],
     });
   });
+
+  it("persists TT advice for a recorded wound without changing a higher-tier category", () => {
+    expect(triageRulesetSnapshot("WOUND_ROUTINE", { OTHER_MAIN_PROBLEM: "injury_or_wound" })).toEqual({
+      matched_category_codes: ["WOUND_ROUTINE"],
+      tt_advised: true,
+    });
+    expect(triageRulesetSnapshot("RABIES_EXPOSURE_PATTERN", { OTHER_MAIN_PROBLEM: "injury_or_wound" })).toEqual({
+      matched_category_codes: ["RABIES_EXPOSURE_PATTERN"],
+      tt_advised: true,
+    });
+  });
 });

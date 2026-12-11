@@ -15,6 +15,7 @@ interface EncounterCompletedModalProps {
   referralOutcome?: ReferralOutcome | "not_required" | null;
   referralReason?: string | null;
   referralDestination?: string | null;
+  ttAdvised?: boolean;
   onReturnHome?: () => void;
 }
 
@@ -40,6 +41,7 @@ export function EncounterCompletedModal({
   referralOutcome,
   referralReason,
   referralDestination,
+  ttAdvised = false,
   onReturnHome,
 }: EncounterCompletedModalProps) {
   const router = useRouter();
@@ -71,6 +73,7 @@ export function EncounterCompletedModal({
           <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-4"><dt className="text-sm text-[#6e8298]">Category</dt><dd className="font-medium text-[#242b33]"><ol className="space-y-1">{categories.map((label, index) => <li key={label}>{categories.length > 1 ? `${index + 1}. ` : ""}{label}</li>)}</ol></dd></div>
           <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-4"><dt className="text-sm text-[#6e8298]">Severity</dt><dd className="font-medium text-[#242b33]">{severityLabel(severity)}</dd></div>
           <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-4"><dt className="text-sm text-[#6e8298]">Recommendation</dt><dd className="font-medium text-[#242b33]">{recommendation || "Routine advice recorded."}</dd></div>
+          {ttAdvised && <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-4"><dt className="text-sm text-[#6e8298]">Wound advice</dt><dd className="font-medium text-[#242b33]">TT advised<span className="block text-xs text-[#6e8298]">[Hausa translation pending]</span></dd></div>}
           <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-4"><dt className="text-sm text-[#6e8298]">Outcome</dt><dd className="font-medium text-[#242b33]">{outcomeLabel}</dd></div>
           {referralDestination && <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-4"><dt className="text-sm text-[#6e8298]">Referred to</dt><dd className="flex gap-2 font-medium text-[#242b33]"><MapPin className="mt-0.5 size-4 shrink-0 text-[#0073f3]" />{referralDestination}</dd></div>}
           {referralReason && <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-4"><dt className="text-sm text-[#6e8298]">Reason</dt><dd className="font-medium text-[#242b33]">{referralReason}</dd></div>}

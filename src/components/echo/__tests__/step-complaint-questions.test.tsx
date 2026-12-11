@@ -157,6 +157,19 @@ describe("StepComplaintQuestions", () => {
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith("complaint_F", expect.objectContaining({ CLUSTER_REPORTED: "yes" })));
   });
 
+  it("keeps a recorded F5 wound when an animal-bite answer later hides F5", async () => {
+    const onComplete = vi.fn();
+    render(<StepComplaintQuestions area="F" ageBand="18_to_49" encounterId="encounter-1" onComplete={onComplete} />);
+    answer("F2", /^No/);
+    answer("F4", /^No/);
+    answer("F5", /^Injury or wound/);
+    answer("F2", /^Yes/);
+    expect(screen.queryByText("F5")).not.toBeInTheDocument();
+    answer("F6", /^No/);
+    fireEvent.click(screen.getByRole("button", { name: /Continue to result/ }));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith("complaint_F", expect.objectContaining({ ANIMAL_BITE: "yes", OTHER_MAIN_PROBLEM: "injury_or_wound" })));
+  });
+
   it("shows D4 without any instruction about glass", () => {
     render(<StepComplaintQuestions area="D" ageBand="18_to_49" encounterId="encounter-1" onComplete={vi.fn()} />);
     expect(screen.getAllByText("Purple or dark spots on the body?")).toHaveLength(2);
