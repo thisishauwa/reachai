@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   selectTriageOutcome,
   evaluateClinicalTriage,
+  evaluateComplaintTriage,
   evaluateMultiSyndromeTriage,
   type TriageRuleLike,
 } from "../triage";
@@ -50,6 +51,19 @@ describe("selectTriageOutcome", () => {
     const high: TriageRuleLike = { ...routineDiarrhoea, id: "high", priority: 5 };
     const outcome = selectTriageOutcome([low, high], { MANY_EPISODES: true });
     expect(outcome?.id).toBe("high");
+  });
+});
+
+describe("reported clusters", () => {
+  it("records F6 without changing Set F result advice", () => {
+    const answers = {
+      COMPLAINT_AREA: "F",
+      WEAK_LIMB: "no",
+      ANIMAL_BITE: "no",
+      FEVER_PRESENT: "no",
+      OTHER_MAIN_PROBLEM: "other_not_listed",
+    };
+    expect(evaluateComplaintTriage({ ...answers, CLUSTER_REPORTED: "yes" })).toEqual(evaluateComplaintTriage(answers));
   });
 });
 

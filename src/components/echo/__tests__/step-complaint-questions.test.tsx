@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StepComplaintQuestions } from "../step-complaint-questions";
 
@@ -28,6 +28,7 @@ describe("StepComplaintQuestions", () => {
 
   it("matches Journey 3: short fever, all negative, no bridge", () => {
     render(<StepComplaintQuestions area="A" ageBand="18_to_49" encounterId="encounter-1" onComplete={vi.fn()} />);
+    expect(screen.getAllByText(/^Severe generalized body pain/)).toHaveLength(2);
     completeSetABase();
     expect(screen.queryByText(/You mentioned diarrhoea or vomiting/)).not.toBeInTheDocument();
     expect(screen.queryByText(/You mentioned a cough/)).not.toBeInTheDocument();
@@ -103,18 +104,21 @@ describe("StepComplaintQuestions", () => {
 
   it("matches Journey 9: an 11-year-old sees F1 weak limb but not the newborn F3", () => {
     render(<StepComplaintQuestions area="F" ageBand="5_to_17" encounterId="encounter-1" onComplete={vi.fn()} />);
-    expect(screen.getAllByRole("group")).toHaveLength(3);
+    expect(screen.getAllByRole("group")).toHaveLength(4);
     expect(screen.getByText("F1")).toBeInTheDocument();
     expect(screen.getAllByText(/Sudden weakness or floppy arm or leg/)).toHaveLength(2);
     expect(screen.queryByText("F3")).not.toBeInTheDocument();
     expect(screen.queryByText("F5")).not.toBeInTheDocument();
     expect(screen.queryByText("A1")).not.toBeInTheDocument();
+    expect(within(screen.getAllByRole("group").at(-1)!).getByText("F6")).toBeInTheDocument();
 
     answer("F1", /^Yes/);
     answer("F2", /^No/);
     answer("F4", /^No/);
 
     expect(screen.queryByText("F5")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continue to result/ })).toBeDisabled();
+    answer("F6", /^No/);
     expect(screen.getByRole("button", { name: /Continue to result/ })).toBeEnabled();
   });
 
@@ -126,5 +130,36 @@ describe("StepComplaintQuestions", () => {
 
     expect(screen.getByText("F5")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Continue to result/ })).toBeDisabled();
+    expect(within(screen.getAllByRole("group").at(-1)!).getByText("F6")).toBeInTheDocument();
+    answer("F5", /^Another problem/);
+    expect(within(screen.getByText("F6").closest("fieldset")!).getByText("Required — choose an answer.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continue to result/ })).toBeDisabled();
+    answer("F6", /^Don't know/);
+    expect(screen.getByRole("button", { name: /Continue to result/ })).toBeEnabled();
+  });
+
+  it("keeps F6 after the fever questions when F4 is Yes", () => {
+    render(<StepComplaintQuestions area="F" ageBand="18_to_49" encounterId="encounter-1" onComplete={vi.fn()} />);
+    answer("F4", /^Yes/);
+    expect(screen.queryByText("F5")).not.toBeInTheDocument();
+    expect(screen.getByText("A8")).toBeInTheDocument();
+    expect(within(screen.getAllByRole("group").at(-1)!).getByText("F6")).toBeInTheDocument();
+  });
+
+  it("records a Yes to F6 as a reported cluster", async () => {
+    const onComplete = vi.fn();
+    render(<StepComplaintQuestions area="F" ageBand="18_to_49" encounterId="encounter-1" onComplete={onComplete} />);
+    answer("F2", /^No/);
+    answer("F4", /^No/);
+    answer("F5", /^Another problem/);
+    answer("F6", /^Yes/);
+    fireEvent.click(screen.getByRole("button", { name: /Continue to result/ }));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith("complaint_F", expect.objectContaining({ CLUSTER_REPORTED: "yes" })));
+  });
+
+  it("shows D4 without any instruction about glass", () => {
+    render(<StepComplaintQuestions area="D" ageBand="18_to_49" encounterId="encounter-1" onComplete={vi.fn()} />);
+    expect(screen.getAllByText("Purple or dark spots on the body?")).toHaveLength(2);
+    expect(screen.queryByText(/glass/i)).not.toBeInTheDocument();
   });
 });

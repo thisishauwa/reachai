@@ -68,7 +68,7 @@ const QUESTION_HA_BY_ID: Record<string, string> = {
   A3: "Akwai kuraje?",
   A4: "Ya riga ya sha maganin zazzabin cizon sauro amma bai samu sauki ba?",
   A5: "Cikin makonni 3 da suka wuce: akwai beraye a gida, ya kula da mai irin wannan rashin lafiya, ko ya halarci jana'izar wanda ya mutu da zazzabi?",
-  A6: "Akwai matsanancin ciwon baya ko tsoka, kuma ya zauna a gona, daji ko karkara cikin makonni 2 da suka wuce?",
+  A6: "Akwai matsanancin ciwon jiki gaba daya, kuma ya zauna a gona, daji ko karkara cikin makonni 2 da suka wuce?",
   A7: "Akwai gudawa ko amai kuma?",
   A8: "Akwai tari kuma?",
   B1: "Sau nawa aka yi bayan gida mai laushi ko ruwa cikin awanni 24 da suka wuce?",
@@ -88,7 +88,7 @@ const QUESTION_HA_BY_ID: Record<string, string> = {
   D1: "Akwai zazzabi?",
   D2: "Majiyyacin zai iya sunkuyar da haba zuwa kirji?",
   D3: "Haske yana cutar da idanu?",
-  D4: "Akwai tabo masu ruwan shunayya ko duhu da ba sa bacewa idan an matsa da gilashi?",
+  D4: "Akwai tabo masu ruwan shunayya ko duhu a jiki?",
   D5: "Jariri kasa da shekara 1: wurin laushin kansa ya kumbura?",
   D6: "Akwai wanda aka tabbatar yana da sankarau a kusa cikin makonni 2 da suka wuce?",
   "cough E1": "Tarin ya yi tsawon nawa?",
@@ -102,6 +102,7 @@ const QUESTION_HA_BY_ID: Record<string, string> = {
   F3: "Jariri kasa da kwana 28: yana da wahalar shan nono, taurin jiki, ko karkarwa?",
   F4: "Akwai zazzabi?",
   F5: "Idan ba daya daga cikin wadannan ba—menene babbar matsalar?",
+  F6: "Akwai mutuwar mutane ko rashin lafiya kwatsam a kusa da ku?",
   "A2a": "Haske yana cutar da idanun majiyyacin?",
   "A2b": "Akwai tabo masu ruwan shunayya ko duhu da ba sa bacewa idan an matsa?",
   "A2c": "Ga jariri kasa da shekara 1: wurin laushin kansa ya kumbura?",
@@ -135,7 +136,7 @@ export const COMPLAINT_QUESTION_SETS: Record<ComplaintAreaCode, ComplaintQuestio
     question("A3", "RASH_PRESENT", "Is there a rash?", YES_NO),
     question("A4", "MALARIA_MEDICINE_NO_IMPROVEMENT", "Already took malaria medicine without getting better?", YES_NO_UNKNOWN),
     question("A5", "LASSA_EXPOSURE", "In the last 3 weeks: rats in the house, cared for someone with a similar illness, or a funeral of someone who died of fever?", YES_NO),
-    question("A6", "YELLOW_FEVER_EXPOSURE", "Severe back or muscle pain, and stayed in a farm, forest or rural area in the last 2 weeks?", YES_NO),
+    question("A6", "YELLOW_FEVER_EXPOSURE", "Severe generalized body pain, and stayed in a farm, forest or rural area in the last 2 weeks?", YES_NO),
     question("A7", "DIARRHOEA_OR_VOMITING", "Is there also diarrhoea or vomiting?", YES_NO),
     question("A8", "COUGH_PRESENT", "Is there also a cough?", YES_NO),
   ],
@@ -161,7 +162,7 @@ export const COMPLAINT_QUESTION_SETS: Record<ComplaintAreaCode, ComplaintQuestio
     question("D1", "FEVER_PRESENT", "Is there fever?", YES_NO),
     question("D2", "NECK_FLEXION", "Can the patient bend the chin to the chest?", [option("yes_easily", "Yes, easily"), option("no_stiff", "No, stiff")]),
     question("D3", "PHOTOPHOBIA", "Does light hurt the eyes?", YES_NO),
-    question("D4", "NON_BLANCHING_SPOTS", "Purple or dark spots that stay when pressed with a glass?", YES_NO),
+    question("D4", "NON_BLANCHING_SPOTS", "Purple or dark spots on the body?", YES_NO),
     question("D5", "BULGING_FONTANELLE", "Infant under 1: soft spot bulging?", [...YES_NO, option("not_applicable", "N/A")], { visibleForAgeBands: UNDER_1_BANDS }),
     question("D6", "MENINGITIS_CONTACT", "Anyone nearby diagnosed with meningitis in last 2 weeks?", YES_NO_UNKNOWN),
   ],
@@ -184,6 +185,7 @@ export const COMPLAINT_QUESTION_SETS: Record<ComplaintAreaCode, ComplaintQuestio
       option("injury_or_wound", "Injury or wound", "Rauni ko ciwo"),
       option("other_not_listed", "Another problem", "Wata matsala da ba ta cikin jerin"),
     ]),
+    question("F6", "CLUSTER_REPORTED", "Any sudden deaths or illness around you?", YES_NO_UNKNOWN),
   ],
 };
 
@@ -219,6 +221,8 @@ function appliesToAge(question: ComplaintQuestion, ageBand: string): boolean {
 export function visibleComplaintQuestions(area: ComplaintAreaCode, answers: Record<string, ComplaintAnswer>, ageBand = "18_to_49"): DisplayQuestion[] {
   const result: DisplayQuestion[] = [];
   for (const item of COMPLAINT_QUESTION_SETS[area].filter((questionItem) => appliesToAge(questionItem, ageBand))) {
+    // F6 closes Set F, including any fever questions opened by F4.
+    if (area === "F" && item.id === "F6") continue;
     // The written Journey 9 stops at F1-F4 when one of those routes has
     // identified the problem. F5 is explicitly the fallback for "none of
     // these", so it must not become an unrelated required question after a
@@ -228,7 +232,7 @@ export function visibleComplaintQuestions(area: ComplaintAreaCode, answers: Reco
         .some((key) => answers[key] === "yes");
       const feverNeedsSetA = answers.FEVER_PRESENT === "yes";
       const allVisibleRoutesAnswered = COMPLAINT_QUESTION_SETS.F
-        .filter((questionItem) => questionItem.id !== "F5" && appliesToAge(questionItem, ageBand))
+        .filter((questionItem) => questionItem.id !== "F5" && questionItem.id !== "F6" && appliesToAge(questionItem, ageBand))
         .every((questionItem) => hasComplaintAnswer(answers[questionItem.answerKey]));
 
       if (routedByF1ToF3 || feverNeedsSetA || !allVisibleRoutesAnswered) continue;
@@ -264,6 +268,11 @@ export function visibleComplaintQuestions(area: ComplaintAreaCode, answers: Reco
         bridgeFrom: "F4" as const,
       })),
     );
+  }
+
+  if (area === "F") {
+    const clusterQuestion = COMPLAINT_QUESTION_SETS.F.find((item) => item.id === "F6");
+    if (clusterQuestion) result.push(clusterQuestion);
   }
 
   const seen = new Set<string>();

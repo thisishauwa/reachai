@@ -117,7 +117,8 @@ export function StepComplaintQuestions({ area, ageBand, encounterId, pregnancySt
   const hasStarted = Object.keys(answers).length > 0;
   const allAnswered = questions.length > 0 && questions.every((question) => hasComplaintAnswer(answers[question.answerKey]));
   const areaLabel = COMPLAINT_AREAS.find((item) => item.code === area)?.label_en ?? area;
-  const baseQuestions = questions.filter((question) => !question.bridgeFrom);
+  const baseQuestions = questions.filter((question) => !question.bridgeFrom && question.id !== "F6");
+  const finalQuestions = questions.filter((question) => question.id === "F6");
   const bridgeA7 = questions.filter((question) => question.bridgeFrom === "A7");
   const bridgeA8 = questions.filter((question) => question.bridgeFrom === "A8");
   const bridgeF4 = questions.filter((question) => question.bridgeFrom === "F4");
@@ -226,6 +227,8 @@ export function StepComplaintQuestions({ area, ageBand, encounterId, pregnancySt
             {renderQuestions(bridgeF4)}
           </section>
         )}
+
+        {finalQuestions.length > 0 && <div className="flex flex-col gap-4">{renderQuestions(finalQuestions)}</div>}
       </div>
 
       <div className="encounter-action-bar">

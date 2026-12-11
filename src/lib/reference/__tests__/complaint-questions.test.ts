@@ -9,7 +9,7 @@ describe("complaint question sets", () => {
       C: 7,
       D: 6,
       E: 6,
-      F: 5,
+      F: 6,
     });
   });
 
@@ -33,8 +33,8 @@ describe("complaint question sets", () => {
   });
 
   it("applies the age gates from v0.3", () => {
-    expect(visibleComplaintQuestions("F", {}, "5_to_17").map((item) => item.id)).toEqual(["F1", "F2", "F4"]);
-    expect(visibleComplaintQuestions("F", {}, "18_to_49").map((item) => item.id)).toEqual(["F2", "F4"]);
+    expect(visibleComplaintQuestions("F", {}, "5_to_17").map((item) => item.id)).toEqual(["F1", "F2", "F4", "F6"]);
+    expect(visibleComplaintQuestions("F", {}, "18_to_49").map((item) => item.id)).toEqual(["F2", "F4", "F6"]);
     expect(visibleComplaintQuestions("F", {}, "under_28_days").map((item) => item.id)).toContain("F3");
     expect(visibleComplaintQuestions("F", { WEAK_LIMB: "no", ANIMAL_BITE: "no", FEVER_PRESENT: "no" }, "5_to_17").map((item) => item.id)).toContain("F5");
   });
@@ -54,5 +54,27 @@ describe("complaint question sets", () => {
     const visible = visibleComplaintQuestions("F", { FEVER_PRESENT: "yes" }, "5_to_17");
     expect(visible.filter((item) => item.bridgeFrom === "F4").map((item) => item.id)).toEqual(expect.arrayContaining(["A1", "A8"]));
     expect(visible.filter((item) => item.answerKey === "FEVER_PRESENT")).toHaveLength(1);
+    expect(visible.at(-1)?.id).toBe("F6");
+  });
+
+  it("keeps A6 and D4 answer keys and options while changing only their wording", () => {
+    const a6 = COMPLAINT_QUESTION_SETS.A.find((item) => item.id === "A6");
+    const d4 = COMPLAINT_QUESTION_SETS.D.find((item) => item.id === "D4");
+    expect(a6?.answerKey).toBe("YELLOW_FEVER_EXPOSURE");
+    expect(a6?.prompt_en).toMatch(/^Severe generalized body pain/);
+    expect(a6?.options.map((option) => option.value)).toEqual(["yes", "no"]);
+    expect(d4?.answerKey).toBe("NON_BLANCHING_SPOTS");
+    expect(d4?.prompt_en).toBe("Purple or dark spots on the body?");
+    expect(d4?.prompt_en).not.toMatch(/glass/i);
+  });
+
+  it("keeps F6 last whether F5 is shown or a route hides it", () => {
+    const fallback = visibleComplaintQuestions("F", { WEAK_LIMB: "no", ANIMAL_BITE: "no", FEVER_PRESENT: "no" }, "5_to_17");
+    expect(fallback.slice(-2).map((item) => item.id)).toEqual(["F5", "F6"]);
+    const routed = visibleComplaintQuestions("F", { WEAK_LIMB: "no", ANIMAL_BITE: "yes", FEVER_PRESENT: "no" }, "5_to_17");
+    expect(routed.map((item) => item.id)).not.toContain("F5");
+    expect(routed.at(-1)?.id).toBe("F6");
+    expect(routed.at(-1)?.answerKey).toBe("CLUSTER_REPORTED");
+    expect(routed.at(-1)?.options.map((option) => option.value)).toEqual(["yes", "no", "unknown"]);
   });
 });
