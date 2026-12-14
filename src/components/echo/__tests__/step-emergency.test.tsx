@@ -50,9 +50,18 @@ describe("StepEmergency", () => {
     ["L7", ["E21", "E22", "E23", "E24"], /cord cut with a clean blade/i],
     ["L8", ["E25", "E26", "E27"], /is there fever/i],
   ])("renders the exact in-scope question set for %s", (sign, ids, firstPrompt) => {
-    render(<StepEmergency primarySignCode={sign} caregiverReported={false} referralCode="BK-TRN" destinationName="REACH Clinic, Gyadi-gyadi" onComplete={vi.fn()} />);
+    render(<StepEmergency primarySignCode={sign} ageBand="under_1_year" caregiverReported={false} referralCode="BK-TRN" destinationName="REACH Clinic, Gyadi-gyadi" onComplete={vi.fn()} />);
     ids.forEach((id) => expect(screen.getByText(id)).toBeInTheDocument());
     expect(screen.getAllByText(firstPrompt)).toHaveLength(2);
+  });
+
+  it("asks the infant-only E12 question for under 1, but skips it for older children", () => {
+    const props = { primarySignCode: "L2", caregiverReported: true, referralCode: "BK-TRN", destinationName: "REACH Clinic, Gyadi-gyadi", onComplete: vi.fn() };
+    const { rerender } = render(<StepEmergency {...props} ageBand="under_5" />);
+    expect(screen.queryByText("E12")).not.toBeInTheDocument();
+    expect(screen.getByText("E11")).toBeInTheDocument();
+    rerender(<StepEmergency {...props} ageBand="under_1_year" />);
+    expect(screen.getByText("E12")).toBeInTheDocument();
   });
 
   it("allows Don't know throughout the absent Journey 2 bleeding set", () => {

@@ -779,6 +779,7 @@ export default function NewEchoEncounterPage() {
       {state.step === "emergency" && state.primaryDangerSignCode && (
         <StepEmergency
           primarySignCode={state.primaryDangerSignCode}
+          ageBand={state.ageBand}
           caregiverReported={state.caregiverReported}
           referralCode={state.referralCode ?? generateReferralCode(activeFacility.facilityCode)}
           destinationName={destinationFacilities[0]?.name || REFERRAL_FACILITIES[0].name}

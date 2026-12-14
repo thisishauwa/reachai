@@ -7,6 +7,7 @@ import { emergencyVariantForSign, type LookCheckAnswer } from "@/lib/reference/l
 
 interface StepEmergencyProps {
   primarySignCode: string;
+  ageBand?: string;
   caregiverReported: boolean;
   referralCode: string;
   destinationName: string;
@@ -21,8 +22,12 @@ const YES_NO_OPTIONS: { value: LookCheckAnswer; label: string; ha: string }[] = 
 ];
 const UNKNOWN_OPTION: { value: LookCheckAnswer; label: string; ha: string } = { value: "unknown", label: "Don't know", ha: "Ban sani ba" };
 
-export function StepEmergency({ primarySignCode, caregiverReported, referralCode, destinationName, destinationPhone, onComplete, onPrevious }: StepEmergencyProps) {
-  const variant = useMemo(() => emergencyVariantForSign(primarySignCode), [primarySignCode]);
+export function StepEmergency({ primarySignCode, ageBand, caregiverReported, referralCode, destinationName, destinationPhone, onComplete, onPrevious }: StepEmergencyProps) {
+  const variant = useMemo(() => {
+    const signVariant = emergencyVariantForSign(primarySignCode);
+    const underOne = ["under_28_days", "under_1_year", "0_28_days", "1_11_months"].includes(ageBand ?? "");
+    return { ...signVariant, questions: signVariant.questions.filter((question) => question.code !== "E12" || underOne) };
+  }, [primarySignCode, ageBand]);
   const [answers, setAnswers] = useState<Record<string, LookCheckAnswer | string[]>>({});
   const hasStarted = Object.keys(answers).length > 0;
   const allAnswered = variant.questions.every((question) => {
