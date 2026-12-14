@@ -57,25 +57,25 @@ export function EncounterHeader({
   const colorClass = timerColor(elapsed);
 
   return (
-    <div className="w-full flex items-center justify-between py-3 sm:py-6">
-      <div className="flex items-center gap-3 sm:gap-6 min-w-0">
+    <div className="w-full flex items-center justify-between gap-2 py-3 sm:py-6">
+      <div className="flex items-center gap-2 sm:gap-6 min-w-0">
         <button
           type="button"
           onClick={handleBack}
           aria-label="Go back"
-          className="size-10 sm:size-14 rounded-full bg-[#f7f7f7] hover:bg-[#eaeaea] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+          className="size-11 sm:size-14 rounded-full bg-[#f7f7f7] hover:bg-[#eaeaea] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
         >
           <ArrowLeft className="size-5 sm:size-6 text-[#495766]" />
         </button>
-        <h1 className="text-lg sm:text-2xl font-normal text-[#495766] tracking-tight truncate">
-          {title}
+        <h1 className="min-w-0 text-base sm:text-2xl font-normal text-[#495766] tracking-tight truncate">
+          {title === "Create new encounter" ? <><span className="sm:hidden">New encounter</span><span className="hidden sm:inline">{title}</span></> : title}
         </h1>
       </div>
 
       {/* Right side: actual encounter timer only */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <div
-          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm sm:text-base font-medium tabular-nums transition-colors duration-500 border-0 shadow-none ${colorClass}`}
+          className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-full text-sm sm:text-base font-medium tabular-nums transition-colors duration-500 border-0 shadow-none ${colorClass}`}
           title="Encounter duration"
         >
           <Clock className="size-4 shrink-0" />

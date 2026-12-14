@@ -96,11 +96,11 @@ export function StepLookCheck({ presence, ageBand, onContinue, onPrevious }: Ste
   return (
     <div className="w-full flex flex-col gap-6 pb-28">
       <div className="relative w-full">
-        <div className="absolute inset-x-4 -bottom-3 h-12 bg-[#f2f3f5] rounded-[20px] -z-10" />
-        <div className="bg-[#f9f9f9] rounded-[20px] p-5 sm:p-10 flex flex-col gap-6">
+        <div className="hidden sm:block absolute inset-x-4 -bottom-3 h-12 bg-[#f2f3f5] rounded-[20px] -z-10" />
+        <div className="flex flex-col gap-6 sm:rounded-[20px] sm:bg-[#f9f9f9] sm:p-10">
           <div className="flex flex-col gap-1.5">
             <span className="text-[#0590f9] text-xs font-semibold uppercase tracking-wider">Step 3 of 6 · Look-check</span>
-            <h2 className="text-xl sm:text-2xl font-medium text-[#001f3e] leading-snug">
+            <h2 className="text-pretty text-xl sm:text-2xl font-medium text-[#001f3e] leading-snug">
               {isPresent ? "Look at the patient. Do you see any of these?" : "Ask the person in front of you"}
             </h2>
             <p className="text-sm sm:text-base text-[#6e8298]">
@@ -116,7 +116,7 @@ export function StepLookCheck({ presence, ageBand, onContinue, onPrevious }: Ste
           </div>
 
           {isPresent ? (
-            <div className="bg-white rounded-[16px] p-4 sm:p-6 border border-[#e4e8ec] flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2.5 sm:rounded-[16px] sm:border sm:border-[#e4e8ec] sm:bg-white sm:p-6">
               {signs.map((sign) => {
                 const selected = checked.has(sign.code);
                 return (
@@ -146,18 +146,18 @@ export function StepLookCheck({ presence, ageBand, onContinue, onPrevious }: Ste
               })}
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col sm:gap-4">
               <div className="rounded-[14px] border border-[#d5e7fa] bg-[#f0f7ff] px-4 py-3 text-sm text-[#0051a8]">
                 Caregiver-reported · the patient is not here. <span className="block text-xs mt-0.5">Wani ne yake bayar da rahoton · majiyyacin ba ya nan.</span>
               </div>
               {questions.map((question, index) => {
                 const missing = hasStarted && !answers[question.code];
                 return (
-                  <fieldset key={question.code} className={cn("bg-white rounded-[16px] p-4 sm:p-5 border flex flex-col gap-3", missing ? "border-[#d44424]" : "border-[#e4e8ec]") }>
+                  <fieldset key={question.code} className={cn("flex flex-col gap-3 border-b bg-white py-4 sm:rounded-[16px] sm:border sm:p-5", missing ? "border-[#d44424]" : "border-[#e4e8ec]") }>
                     <legend className="sr-only">{question.prompt_en}</legend>
                     <div>
-                      <p className="text-sm sm:text-base font-medium text-[#242b33]">{index + 1}. {question.prompt_en}</p>
-                      <p className="text-xs text-[#6e8298] mt-1">{question.prompt_ha}</p>
+                      <p className="text-pretty text-sm sm:text-base font-medium text-[#242b33]">{index + 1}. {question.prompt_en}</p>
+                      <p className="text-pretty text-xs text-[#6e8298] mt-1">{question.prompt_ha}</p>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       {ANSWER_OPTIONS.map((option) => {

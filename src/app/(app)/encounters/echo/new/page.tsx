@@ -332,21 +332,7 @@ export default function NewEchoEncounterPage() {
   }
 
   // ── Step 3: visible look-check / caregiver questions ───────────────────
-  async function handleLookCheckComplete(result: LookCheckResult) {
-    if (result.primarySignCode && state.encounterId) {
-      const signNote = {
-        encounter_id: state.encounterId,
-        chief_complaint: state.requestType,
-        physical_examination: `Screening context: relationship ${state.patientRelationship}; patient ${state.presence}; sex ${state.sex}; age ${state.ageBand}; pregnancy ${state.pregnancyStatus ?? "not applicable"}. Look-check danger signs: ${result.selectedSignCodes.join(", ")}; primary: ${result.primarySignCode}; caregiver-reported: ${result.caregiverReported}`,
-        updated_by: userId,
-      };
-      try {
-        await createClient().from("clinical_notes").upsert(signNote, { onConflict: "encounter_id" });
-        await syncController.enqueue("clinical_notes", state.encounterId, "insert", signNote);
-      } catch (error) {
-        console.warn("Look-check sign save note:", error);
-      }
-    }
+  function handleLookCheckComplete(result: LookCheckResult) {
     if (!result.primarySignCode) {
       // A caregiver "Don't know" answer cannot end routine. Use the existing
       // OTHER_PRIORITY triage path after details are captured so the record is
@@ -379,6 +365,26 @@ export default function NewEchoEncounterPage() {
         referralCode: s.referralCode ?? generateReferralCode(activeFacility.facilityCode),
         step: "emergency",
       }));
+
+      // Show refer-now before any network write. Queue the danger sign locally
+      // so an encounter stopped at this screen still retains its surveillance context.
+      const encounterId = state.encounterId;
+      if (encounterId) {
+        const signNote = {
+          encounter_id: encounterId,
+          chief_complaint: state.requestType,
+          physical_examination: `Screening context: relationship ${state.patientRelationship}; patient ${state.presence}; sex ${state.sex}; age ${state.ageBand}; pregnancy ${state.pregnancyStatus ?? "not applicable"}. Look-check danger signs: ${result.selectedSignCodes.join(", ")}; primary: ${result.primarySignCode}; caregiver-reported: ${result.caregiverReported}`,
+          updated_by: userId,
+        };
+        void (async () => {
+          try {
+            await syncController.enqueue("clinical_notes", encounterId, "insert", signNote);
+            await createClient().from("clinical_notes").upsert(signNote, { onConflict: "encounter_id" });
+          } catch (error) {
+            console.warn("Look-check sign save note:", error);
+          }
+        })();
+      }
     }
   }
 

@@ -49,14 +49,14 @@ function QuestionCard({
   };
 
   return (
-    <fieldset className={cn("rounded-[16px] border bg-white p-4 sm:p-5 flex flex-col gap-3", showError ? "border-[#d44424]" : "border-[#e4e8ec]") }>
+    <fieldset className={cn("flex min-w-0 flex-col gap-3 border-b py-4 sm:rounded-[16px] sm:border sm:bg-white sm:p-5", question.bridgeFrom ? "bg-transparent" : "bg-white", showError ? "border-[#d44424]" : "border-[#e4e8ec]")}>
       <legend className="sr-only">{question.prompt_en}</legend>
       <div>
         <div className="flex items-start gap-2">
           <span className="mt-0.5 rounded-full bg-[#eef5fc] px-2 py-0.5 text-[10px] font-semibold text-[#4c6f91] shrink-0">{question.id}</span>
-          <p className="text-sm sm:text-base font-medium text-[#242b33]">{question.prompt_en}</p>
+          <p className="min-w-0 text-pretty text-sm sm:text-base font-medium text-[#242b33]">{question.prompt_en}</p>
         </div>
-        <p className="text-xs text-[#6e8298] mt-1">{question.prompt_ha}</p>
+        <p className="text-pretty text-xs text-[#6e8298] mt-1">{question.prompt_ha}</p>
       </div>
       <div className={cn("grid gap-2", choices.length === 2 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-3")}>
         {choices.map((choice) => {
@@ -68,12 +68,12 @@ function QuestionCard({
               aria-pressed={selected}
               onClick={() => selectOption(choice.value)}
               className={cn(
-                "min-h-11 rounded-[12px] border px-3 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 text-center",
+                "min-h-11 min-w-0 rounded-[12px] border px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 text-center",
                 selected ? "bg-[#e8f2ff] border-[#0073f3] text-[#0051a8] ring-1 ring-[#0073f3]" : "bg-white border-[#d8e0e7] text-[#242b33]",
               )}
             >
               {question.multiple && <span className={cn("size-5 rounded-[5px] border flex items-center justify-center shrink-0", selected ? "bg-[#0073f3] border-[#0073f3] text-white" : "border-[#b8c5d1]")}>{selected && <Check className="size-3 stroke-[3]" />}</span>}
-              <span>{choice.label}<span className="block text-[10px] opacity-70">{choice.label_ha}</span></span>
+              <span className="min-w-0 text-pretty">{choice.label}<span className="block text-pretty text-[10px] opacity-70">{choice.label_ha}</span></span>
             </button>
           );
         })}
@@ -191,31 +191,31 @@ export function StepComplaintQuestions({ area, ageBand, encounterId, pregnancySt
 
   return (
     <div className="w-full flex flex-col gap-6 pb-28">
-      <div className="rounded-[20px] bg-[#f9f9f9] p-5 sm:p-10 flex flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-5 sm:rounded-[20px] sm:bg-[#f9f9f9] sm:p-10">
         <div>
           <p className="text-[#0590f9] text-xs font-semibold uppercase tracking-wider">Step 5 of 6 · Questions</p>
           <h2 className="text-xl sm:text-2xl font-semibold text-[#001f3e] mt-1">{areaLabel}</h2>
           <p className="text-sm text-[#6e8298] mt-1">Answer each question to continue.</p>
           <p className="text-xs text-[#8a99a8] mt-0.5">Amsa kowace tambaya domin ci gaba.</p>
         </div>
-        <div className="flex flex-col gap-4">{renderQuestions(baseQuestions)}</div>
+        <div className="flex flex-col sm:gap-4">{renderQuestions(baseQuestions)}</div>
 
         {bridgeA7.length > 0 && (
-          <section className="rounded-[18px] border border-[#cfd8e1] bg-[#eef1f4] p-4 sm:p-6 flex flex-col gap-4">
+          <section className="flex flex-col gap-4 border-l-4 border-[#cfd8e1] bg-[#f4f6f8] px-4 py-4 sm:rounded-[18px] sm:border sm:bg-[#eef1f4] sm:p-6">
             <div className="flex gap-3"><Link2 className="size-5 text-[#596b7c] shrink-0" /><div><p className="font-semibold text-[#354554]">A few related questions</p><p className="text-sm text-[#596b7c]">You mentioned diarrhoea or vomiting. These answers help choose the safest next step.</p><p className="text-xs text-[#596b7c] mt-1">Kun ambaci gudawa ko amai. Wadannan amsoshin za su taimaka wajen zabar mataki mafi aminci.</p></div></div>
             {renderQuestions(bridgeA7)}
           </section>
         )}
 
         {bridgeA8.length > 0 && (
-          <section className="rounded-[18px] border border-[#cfd8e1] bg-[#eef1f4] p-4 sm:p-6 flex flex-col gap-4">
+          <section className="flex flex-col gap-4 border-l-4 border-[#cfd8e1] bg-[#f4f6f8] px-4 py-4 sm:rounded-[18px] sm:border sm:bg-[#eef1f4] sm:p-6">
             <div className="flex gap-3"><Link2 className="size-5 text-[#596b7c] shrink-0" /><div><p className="font-semibold text-[#354554]">A few related questions</p><p className="text-sm text-[#596b7c]">You mentioned a cough. These answers help choose the safest next step.</p><p className="text-xs text-[#596b7c] mt-1">Kun ambaci tari. Wadannan amsoshin za su taimaka wajen zabar mataki mafi aminci.</p></div></div>
             {renderQuestions(bridgeA8)}
           </section>
         )}
 
         {bridgeF4.length > 0 && (
-          <section className="rounded-[18px] border border-[#cfd8e1] bg-[#eef1f4] p-4 sm:p-6 flex flex-col gap-4">
+          <section className="flex flex-col gap-4 border-l-4 border-[#cfd8e1] bg-[#f4f6f8] px-4 py-4 sm:rounded-[18px] sm:border sm:bg-[#eef1f4] sm:p-6">
             <div className="flex gap-3">
               <Link2 className="size-5 text-[#596b7c] shrink-0" />
               <div>
@@ -228,12 +228,12 @@ export function StepComplaintQuestions({ area, ageBand, encounterId, pregnancySt
           </section>
         )}
 
-        {finalQuestions.length > 0 && <div className="flex flex-col gap-4">{renderQuestions(finalQuestions)}</div>}
+        {finalQuestions.length > 0 && <div className="flex flex-col sm:gap-4">{renderQuestions(finalQuestions)}</div>}
       </div>
 
       <div className="encounter-action-bar">
         {onPrevious ? <button type="button" onClick={onPrevious} className="min-h-11 rounded-[12px] border border-[#e4e8ec] bg-white px-5 text-sm font-medium">Previous</button> : <span />}
-        <button type="button" onClick={handleSubmit} disabled={!allAnswered} className="min-h-11 rounded-[12px] bg-[#0073f3] px-6 sm:px-8 text-sm sm:text-base font-medium text-white disabled:opacity-50 disabled:cursor-not-allowed">Continue to result</button>
+        <button type="button" aria-label="Continue to result" onClick={handleSubmit} disabled={!allAnswered} className="min-h-11 whitespace-nowrap rounded-[12px] bg-[#0073f3] px-5 sm:px-8 text-sm sm:text-base font-medium text-white disabled:opacity-50 disabled:cursor-not-allowed"><span className="sm:hidden">Continue</span><span className="hidden sm:inline">Continue to result</span></button>
       </div>
     </div>
   );

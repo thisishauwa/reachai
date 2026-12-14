@@ -42,19 +42,19 @@ export function StepEmergency({ primarySignCode, caregiverReported, referralCode
 
   return (
     <div className="w-full flex flex-col gap-5 pb-28">
-      <section className="rounded-[20px] border border-[#f2c8bd] bg-[#fff5f2] p-5 sm:p-8 flex gap-4" role="alert">
+      <section className="rounded-[20px] border border-[#f2c8bd] bg-[#fff5f2] p-4 sm:p-8 flex gap-3 sm:gap-4" role="alert">
         <div className="size-11 rounded-full bg-[#d44424] text-white flex items-center justify-center shrink-0"><AlertTriangle className="size-6" /></div>
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#b5351c]">Acute</p>
-          <h2 className="text-xl sm:text-2xl font-semibold text-[#5b1c10] mt-1">Refer now - do not delay</h2>
-          <p className="text-sm sm:text-base text-[#7a3426] mt-2">
+          <h2 className="text-pretty text-xl sm:text-2xl font-semibold text-[#5b1c10] mt-1">Refer now - do not delay</h2>
+          <p className="text-pretty text-sm sm:text-base text-[#7a3426] mt-2">
             {caregiverReported ? `Tell the caregiver to bring the patient to ${destinationName} immediately.` : `Arrange transport to ${destinationName} before anything else.`}
           </p>
           <p className="text-xs text-[#7a3426] mt-1">A kai shi asibiti yanzu — kada a yi jinkiri.</p>
         </div>
       </section>
 
-      <section className="rounded-[18px] border border-[#e9a832] bg-[#fff6df] p-5 sm:p-6 flex gap-4">
+      <section className="rounded-[18px] border border-[#e9a832] bg-[#fff6df] p-4 sm:p-6 flex gap-3 sm:gap-4">
         <ShieldAlert className="size-6 text-[#9a6500] shrink-0 mt-0.5" />
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#8a5b00]">Protect yourself now</p>
@@ -63,7 +63,7 @@ export function StepEmergency({ primarySignCode, caregiverReported, referralCode
         </div>
       </section>
 
-      <section className="rounded-[18px] border border-[#dfe5eb] bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="rounded-[18px] border border-[#dfe5eb] bg-white p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#6e8298]">Referral code</p>
           <p className="font-mono text-2xl font-bold tracking-[0.18em] text-[#001f3e] mt-1">{referralCode}</p>
@@ -81,10 +81,10 @@ export function StepEmergency({ primarySignCode, caregiverReported, referralCode
         )}
       </section>
 
-      {variant.questions.length > 0 && <section className="rounded-[20px] bg-[#f9f9f9] p-5 sm:p-8 flex flex-col gap-5">
+      {variant.questions.length > 0 && <section className="flex flex-col gap-5 sm:rounded-[20px] sm:bg-[#f9f9f9] sm:p-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#0590f9]">While transport is arranged</p>
-          <h3 className="text-lg sm:text-xl font-semibold text-[#001f3e] mt-1">{variant.title}: classifying questions</h3>
+          <h3 className="text-pretty text-lg sm:text-xl font-semibold text-[#001f3e] mt-1">{variant.title}: classifying questions</h3>
           <p className="text-sm text-[#6e8298] mt-1">These questions support the referral. The referral has already been made and these answers do not diagnose the patient.</p>
         </div>
         {variant.questions.map((question) => {
@@ -92,13 +92,13 @@ export function StepEmergency({ primarySignCode, caregiverReported, referralCode
           const missing = hasStarted && (question.multiSelect ? selectedSites.length === 0 : !answers[question.code]);
           const options = caregiverReported || question.allowUnknown ? [...YES_NO_OPTIONS, UNKNOWN_OPTION] : YES_NO_OPTIONS;
           return (
-            <fieldset key={question.code} className={cn("rounded-[16px] bg-white border p-4 sm:p-5 flex flex-col gap-3", missing ? "border-[#d44424]" : "border-[#e4e8ec]") }>
+            <fieldset key={question.code} className={cn("flex flex-col gap-3 border-b bg-white py-4 sm:rounded-[16px] sm:border sm:p-5", missing ? "border-[#d44424]" : "border-[#e4e8ec]") }>
               <legend className="sr-only">{question.prompt_en}</legend>
               <div className="flex items-start gap-2">
                 <span className="mt-0.5 rounded-full bg-[#eef5fc] px-2 py-0.5 text-[10px] font-semibold text-[#4c6f91] shrink-0">{question.code}</span>
-                <p className="text-sm sm:text-base font-medium text-[#242b33]">{question.prompt_en}</p>
+                <p className="text-pretty text-sm sm:text-base font-medium text-[#242b33]">{question.prompt_en}</p>
               </div>
-              <p className="text-xs text-[#6e8298]">{question.prompt_ha}</p>
+              <p className="text-pretty text-xs text-[#6e8298]">{question.prompt_ha}</p>
               {question.multiSelect ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {question.multiSelect.map((site) => <button key={site.value} type="button" aria-pressed={selectedSites.includes(site.value)} onClick={() => setAnswers(current => {
                   const selected = Array.isArray(current[question.code]) ? current[question.code] as string[] : [];
@@ -124,8 +124,8 @@ export function StepEmergency({ primarySignCode, caregiverReported, referralCode
 
       <div className="encounter-action-bar">
         {onPrevious ? <button type="button" onClick={onPrevious} className="min-h-11 rounded-[12px] border border-[#e4e8ec] bg-white px-5 text-sm font-medium">Previous</button> : <span />}
-        <button type="button" onClick={handleContinue} disabled={!allAnswered} className="min-h-11 rounded-[12px] bg-[#0073f3] px-6 sm:px-8 text-sm sm:text-base font-medium text-white shadow-sm disabled:opacity-50">
-          Continue to consent
+        <button type="button" aria-label="Continue to consent" onClick={handleContinue} disabled={!allAnswered} className="min-h-11 whitespace-nowrap rounded-[12px] bg-[#0073f3] px-5 sm:px-8 text-sm sm:text-base font-medium text-white shadow-sm disabled:opacity-50">
+          <span className="sm:hidden">Continue</span><span className="hidden sm:inline">Continue to consent</span>
         </button>
       </div>
     </div>

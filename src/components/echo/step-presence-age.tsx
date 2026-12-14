@@ -31,7 +31,7 @@ function Choices<T extends string>({ label, ha, options, value, onChange, error 
   label: string; ha: string; options: { value: T; label: string; ha: string }[];
   value: T | ""; onChange: (value: T) => void; error?: string;
 }) {
-  return <section className={cn("rounded-[16px] border bg-white p-4 sm:p-6", error ? "border-[#e05338]" : "border-[#e4e8ec]")}>
+  return <section className={cn("border-b bg-white py-4 sm:rounded-[16px] sm:border sm:p-6", error ? "border-[#e05338]" : "border-[#e4e8ec]")}>
     <h3 className="font-medium text-[#242b33]">{label} <span className="text-[#d44424]">*</span></h3>
     <p className="mb-3 text-xs text-[#6e8298]">{ha}</p>
     <div role="radiogroup" aria-label={label} className={cn("grid gap-2", options.length === 2 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2")}>
@@ -59,7 +59,7 @@ export function StepPresenceAge({ initialPresence = "", initialAgeBand = "", ini
   const error = (missing: boolean) => touched && missing ? "Required — choose an answer." : undefined;
 
   return <div className="w-full pb-28">
-    <div className="flex flex-col gap-4 rounded-[20px] bg-[#f9f9f9] p-5 sm:p-10">
+    <div className="flex flex-col gap-4 sm:rounded-[20px] sm:bg-[#f9f9f9] sm:p-10">
       <div><p className="text-xs font-semibold uppercase tracking-wider text-[#0590f9]">Step 2 of 6</p><h2 className="mt-1 text-xl font-semibold text-[#001f3e] sm:text-2xl">Who is this medicine for?</h2><p className="text-xs text-[#6e8298]">Wannan maganin na wa ne?</p></div>
       <Choices label="Who is this medicine for?" ha="Wannan maganin na wa ne?" options={[{ value: "myself", label: "Myself", ha: "Ni kaina" }, { value: "someone_else", label: "Someone else", ha: "Wani mutum" }]} value={who} onChange={value => { setWho(value); if (value === "myself") { setPerson(""); setPresence("with_me"); } else if (who !== value) setPresence(""); }} error={error(!who)} />
       {who === "someone_else" && <>
@@ -72,7 +72,7 @@ export function StepPresenceAge({ initialPresence = "", initialAgeBand = "", ini
     </div>
     <div className="encounter-action-bar">
       {onPrevious ? <button type="button" onClick={onPrevious} className="min-h-12 rounded-[12px] border border-[#e4e8ec] bg-white px-5">Previous</button> : <span />}
-      <button type="button" aria-disabled={!canContinue} onClick={() => { setTouched(true); if (!canContinue || !who || !sex || !ageBandAllowed) return; onContinue({ relationship: who === "myself" ? "myself" : person as PatientRelationship, presence: who === "myself" ? "with_me" : presence as PatientPresence, ageBand, sex, pregnancyStatus: showPregnancy ? pregnancy as PregnancyChoice : null, isMinor: isMinorAgeBand(ageBand) }); }} className={cn("min-h-12 rounded-[12px] bg-[#0073f3] px-7 font-medium text-white", !canContinue && "opacity-50")}>Continue to look-check</button>
+      <button type="button" aria-label="Continue to look-check" aria-disabled={!canContinue} onClick={() => { setTouched(true); if (!canContinue || !who || !sex || !ageBandAllowed) return; onContinue({ relationship: who === "myself" ? "myself" : person as PatientRelationship, presence: who === "myself" ? "with_me" : presence as PatientPresence, ageBand, sex, pregnancyStatus: showPregnancy ? pregnancy as PregnancyChoice : null, isMinor: isMinorAgeBand(ageBand) }); }} className={cn("min-h-12 whitespace-nowrap rounded-[12px] bg-[#0073f3] px-5 sm:px-7 font-medium text-white", !canContinue && "opacity-50")}><span className="sm:hidden">Continue</span><span className="hidden sm:inline">Continue to look-check</span></button>
     </div>
   </div>;
 }

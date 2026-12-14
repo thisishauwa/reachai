@@ -90,7 +90,7 @@ export function MobileNavMenu({ className }: MobileNavMenuProps) {
         onClick={() => setIsOpen(true)}
         aria-label="Open navigation menu"
         className={cn(
-          "size-10 rounded-full bg-[#f7f7f7] hover:bg-[#eaeaea] active:scale-95 flex items-center justify-center text-[#242b33] cursor-pointer transition-all border-0 shadow-none shrink-0",
+          "size-11 rounded-full bg-[#f7f7f7] hover:bg-[#eaeaea] active:scale-95 flex items-center justify-center text-[#242b33] cursor-pointer transition-all border-0 shadow-none shrink-0",
           className
         )}
       >

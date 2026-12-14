@@ -35,9 +35,9 @@ export function StepRequest({
   return (
     <div className="w-full flex flex-col gap-6 pb-28">
       <div className="relative w-full">
-        <div className="absolute inset-x-4 -bottom-3 h-12 bg-[#f2f3f5] rounded-[20px] -z-10" />
+        <div className="hidden sm:block absolute inset-x-4 -bottom-3 h-12 bg-[#f2f3f5] rounded-[20px] -z-10" />
 
-        <div className="bg-[#f9f9f9] rounded-[20px] p-6 sm:p-10 flex flex-col gap-6">
+        <div className="flex flex-col gap-6 sm:rounded-[20px] sm:bg-[#f9f9f9] sm:p-10">
           <div className="flex flex-col gap-1.5">
             <span className="text-[#0590f9] text-xs font-semibold uppercase tracking-wider">
               Step 1 of 6
@@ -81,7 +81,7 @@ export function StepRequest({
                   <div className="flex flex-col min-w-0">
                     <span
                       className={cn(
-                        "leading-snug truncate",
+                        "text-pretty leading-snug",
                         sel ? "font-semibold" : "font-normal",
                       )}
                     >
@@ -106,7 +106,7 @@ export function StepRequest({
             })}
           </div>
 
-          <div className="bg-white rounded-[12px] border border-[#e4e8ec] px-4 py-3 text-xs sm:text-sm text-[#6e8298]">
+          <div className="border-l-2 border-[#d8e0e7] pl-3 text-xs text-[#6e8298] sm:rounded-[12px] sm:border sm:bg-white sm:px-4 sm:py-3 sm:text-sm">
             Logged for surveillance. This does not decide which questions come
             next.
           </div>
