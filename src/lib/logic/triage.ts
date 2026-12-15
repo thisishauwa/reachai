@@ -542,7 +542,7 @@ export function evaluateClinicalTriage(
         ipcGuidanceEn = complaint.ipcGuidanceEn;
       } else {
         conditionCode = "ACUTE_UNCLASSIFIED_VENDOR_JUDGEMENT";
-        conditionLabelEn = "Signs that need an immediate clinic check";
+        conditionLabelEn = "Signs that need a clinic check";
         ipcGuidanceEn = "Use standard precautions, keep some distance, ventilate the room, and avoid contact with body fluids.";
       }
     }
@@ -553,8 +553,9 @@ export function evaluateClinicalTriage(
       conditionCode,
       conditionLabelEn,
       conditionLabelHa: "[Hausa pending]",
-      guidanceEn:
-        "A visible or caregiver-reported danger sign was recorded. Keep transport moving and refer to the clinic immediately. The app does not diagnose the patient.",
+      guidanceEn: code.includes("UNWELL")
+        ? "The vendor judged this patient to look very unwell. Keep transport moving and refer to the clinic immediately. The app does not diagnose the patient."
+        : "A visible or caregiver-reported danger sign was recorded. Keep transport moving and refer to the clinic immediately. The app does not diagnose the patient.",
       guidanceHa: "[Hausa pending]",
       ipcGuidanceEn,
       ipcGuidanceHa: ipcGuidanceEn ? "[Hausa pending]" : null,

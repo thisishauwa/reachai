@@ -4,7 +4,7 @@ Status: **deployed journey and responsive matrix verified; release follow-up ope
 
 ## Journey outcome checks
 
-The written patient journeys are the outcome source of truth; the visual journey prototype controls omitted questions. On 14 December 2026, an automated browser walkthrough replayed all twelve journeys and N1-N5 on the deployed prototype at **360, 430, 768 and 1024px: 68/68 path-width combinations reached their expected visible outcome**. Every run checked the screen sequence, required answers, result text, horizontal overflow and visible button dimensions. One transient browser navigation timeout on J12 at 360px passed on retry. J11's visible label is “Signs that need an immediate clinic check”; its unclassified routing code is covered by the triage test. A row marked pass means the stated result or referral screen was observed. It does not imply every referral completion and saved record was exercised.
+The written patient journeys are the outcome source of truth; the visual journey prototype controls omitted questions. On 14 December 2026, an automated browser walkthrough replayed all twelve journeys and N1-N5 on the deployed prototype at **360, 430, 768 and 1024px: 68/68 path-width combinations reached their expected visible outcome**. Every run checked the screen sequence, required answers, result text, horizontal overflow and visible button dimensions. One transient browser navigation timeout on J12 at 360px passed on retry. On 15 December, Journey 11 result copy was revised to name vendor judgement and show “No pattern matched” above “Signs that need a clinic check”; its Acute unclassified routing code remains unchanged. A row marked pass means the stated result or referral screen was observed. It does not imply every referral completion and saved record was exercised.
 
 | Path | Observed result | Status |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ On the deployed N3 path, an Under 5 child was asked E12, whose wording explicitl
 
 ## Verification and handoff
 
-- 143 Vitest tests pass; `tsc --noEmit`, ESLint on changed TypeScript files, and `git diff --check` pass.
+- 144 Vitest tests pass; `tsc --noEmit`, ESLint on changed TypeScript files, and `git diff --check` pass.
 - A fresh production build could not complete in this restricted environment: Turbopack could not bind its process and webpack could not reach `fonts.googleapis.com`. The previously deployed build was successful before the E12 fix.
 - AIR-908 outputs: relationship, presence, sex, age band and pregnancy status are captured before look-check. A danger-sign encounter must persist those demographics even when the vendor stops at refer-now.
 - AIR-909 outputs: L3a unexplained bleeding is the haemorrhagic-fever signal; L3b explained bleeding stays a danger referral without that signal. E8a stores multiple bleeding sites; E8b stores contact. Referral priority remains L7, L3a, L1/L2, L5, L4, L6, L3b, L8.

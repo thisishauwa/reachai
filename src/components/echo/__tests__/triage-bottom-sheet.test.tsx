@@ -65,6 +65,15 @@ describe("TriageBottomSheet", () => {
     expect(categories[1]).toHaveTextContent("typhoid");
   });
 
+  it("names vendor judgement and an unmatched pattern on the Journey 11 result", () => {
+    render(<TriageBottomSheet severity="emergency" conditionCode="ACUTE_UNCLASSIFIED_VENDOR_JUDGEMENT" conditionLabel="Signs that need a clinic check" guidanceText="The vendor judged this patient to look very unwell." referralRequired onConfirmReferral={vi.fn()} />);
+
+    expect(screen.getByText("Vendor judgement: the patient looks very unwell and needs an immediate clinic assessment.")).toBeInTheDocument();
+    const category = screen.getByText("No pattern matched").closest("div");
+    expect(category).toHaveTextContent("Signs that need a clinic check");
+    expect(screen.queryByText("A danger sign means the patient needs an immediate clinic assessment.")).not.toBeInTheDocument();
+  });
+
   it("shows Routine wound advice first, return signs, and no referral action", () => {
     render(<TriageBottomSheet severity="routine" conditionCode="WOUND_ROUTINE" conditionLabel="Signs consistent with a wound" guidanceText="A wound was reported." referralRequired={false} ttAdvice="Administer tetanus toxoid (TT) vaccine" onConfirmReferral={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "Routine, no referral needed" })).toBeInTheDocument();

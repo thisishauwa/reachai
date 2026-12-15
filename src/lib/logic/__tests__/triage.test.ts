@@ -98,6 +98,8 @@ describe("evaluateClinicalTriage", () => {
     });
     expect(outcome.referralRequired).toBe(true);
     expect(outcome.severity).toBe("emergency");
+    expect(outcome.conditionLabelEn).toBe("Signs that need a clinic check");
+    expect(outcome.guidanceEn).toContain("The vendor judged this patient to look very unwell.");
     expect(outcome.conditionLabelEn).not.toContain("Suspected");
   });
 

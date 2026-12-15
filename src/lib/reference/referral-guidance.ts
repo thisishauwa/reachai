@@ -78,6 +78,14 @@ export function careGuidanceFor(
     patientScript: "Medicine alone may not be enough. Go to the recommended clinic today, show this code and they will see the information recorded here.",
   };
 
+  if (code === "ACUTE_UNCLASSIFIED_VENDOR_JUDGEMENT") {
+    return {
+      ...defaultGuidance,
+      severityReason: "Vendor judgement: the patient looks very unwell and needs an immediate clinic assessment.",
+      plainReason: "The vendor judged the patient to look very unwell. The clinic should assess them now.",
+    };
+  }
+
   if (includesAny(code, ["CHOLERA", "DYSENTERY", "TYPHOID", "DEHYDRATION"])) {
     return {
       ...defaultGuidance,

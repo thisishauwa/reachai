@@ -30,6 +30,7 @@ export function TriageBottomSheet({ severity, conditionCode = "UNCLASSIFIED", co
   const isEmergency = severity === "emergency";
   const isUrgent = severity === "urgent";
   const guidance = careGuidanceFor(conditionCode, severity);
+  const isUnclassifiedVendorJudgement = conditionCode === "ACUTE_UNCLASSIFIED_VENDOR_JUDGEMENT";
   const hasMatch = conditionLabel && conditionLabel !== "Clinical Assessment" && conditionLabel !== "No specific category identified";
   const categoryLabels = resultCategoryLabels(hasMatch ? conditionLabel : "No specific category identified");
   const protectHeading = protectHeadingFor(conditionCode);
@@ -77,7 +78,13 @@ export function TriageBottomSheet({ severity, conditionCode = "UNCLASSIFIED", co
       </div>
       <section className="rounded-[18px] border border-[#e4e8ec] p-4 sm:p-5">
         <div className="flex items-center gap-2"><Stethoscope className="size-4 text-[#5f7081]" /><p className="text-xs font-semibold uppercase tracking-wider text-[#6e8298]">Signs consistent with</p></div>
-        <ol className="mt-3 space-y-2">{categoryLabels.map((label, index) => <li key={label} className="flex items-start gap-3">{categoryLabels.length > 1 && <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#eef5fc] text-xs font-bold text-[#356b9e]">{index + 1}</span>}<span className="text-lg sm:text-xl font-semibold text-[#242b33]">{label}</span></li>)}</ol>
+        {isUnclassifiedVendorJudgement ? (
+          <div className="mt-3">
+            <p className="text-sm font-semibold text-[#5f7081]">No pattern matched</p>
+            <p className="text-lg sm:text-xl font-semibold text-[#242b33]">Signs that need a clinic check</p>
+            <p className="mt-1 text-xs text-[#6e8298]">[Hausa translation pending]</p>
+          </div>
+        ) : <ol className="mt-3 space-y-2">{categoryLabels.map((label, index) => <li key={label} className="flex items-start gap-3">{categoryLabels.length > 1 && <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#eef5fc] text-xs font-bold text-[#356b9e]">{index + 1}</span>}<span className="text-lg sm:text-xl font-semibold text-[#242b33]">{label}</span></li>)}</ol>}
         <div className="mt-3 rounded-[12px] bg-[#fff8f6] border border-[#ffd5c8] px-4 py-3 flex gap-2"><ShieldAlert className="size-4 text-[#d4583b] shrink-0 mt-0.5" /><p className="text-sm text-[#a03823]"><strong>This is not a diagnosis.</strong> A qualified health worker must confirm it.<span className="block text-xs mt-1">Wannan ba ganewar asali ba ne. Ma&apos;aikacin lafiya ne zai tabbatar.</span></p></div>
         <p className="text-sm text-[#5f7081] mt-3">{guidanceText}</p>
       </section>
